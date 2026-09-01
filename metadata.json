@@ -1,0 +1,7 @@
+{
+  "name": "AI PLACEMENT BUDDY",
+  "description": "AI-powered placement buddy for B.Tech students providing personalized roadmaps, skill gap analysis, learning recommendations, and job readiness with an emoting motivating duck companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

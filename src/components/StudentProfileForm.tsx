@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import {
   User,
@@ -17,6 +17,7 @@ import {
   Flame,
   Search,
   Zap,
+  Linkedin,
 } from 'lucide-react';
 import { StudentProfile, SkillItem, SkillCategory, SkillLevel, CompanyTarget, StudentProject } from '../types';
 import {
@@ -28,19 +29,30 @@ import {
   COMMON_WEAKNESSES,
   SAMPLE_PROFILES,
 } from '../data/mockData';
+import { soundManager } from '../utils/audio';
+import { ColorTheme } from '../utils/theme';
 
 interface StudentProfileFormProps {
   initialProfile: StudentProfile;
   onSubmit: (profile: StudentProfile) => void;
   isLoading: boolean;
+  activeTheme?: ColorTheme;
+  onOpenLinkedIn?: () => void;
 }
 
 export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
   initialProfile,
   onSubmit,
   isLoading,
+  activeTheme,
+  onOpenLinkedIn,
 }) => {
   const [profile, setProfile] = useState<StudentProfile>(initialProfile);
+
+  // Synchronize when initialProfile changes (e.g. from LinkedIn import or demo login)
+  useEffect(() => {
+    setProfile(initialProfile);
+  }, [initialProfile]);
   const [activeTab, setActiveTab] = useState<'profile' | 'education' | 'skills' | 'goals' | 'strengths' | 'company'>('company');
   const [customCompanyInput, setCustomCompanyInput] = useState('');
   const [newSkillName, setNewSkillName] = useState('');
@@ -178,23 +190,28 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
   };
 
   const handleSelectCompany = (comp: CompanyTarget) => {
+    soundManager.playClick();
     setProfile((prev) => ({ ...prev, favouriteCompany: comp }));
   };
 
   const handleSetCustomCompany = () => {
     if (!customCompanyInput.trim()) return;
+    soundManager.playSuccessChime();
     const customComp: CompanyTarget = {
       name: customCompanyInput.trim(),
       category: 'Custom',
       description: `Targeting dream role at ${customCompanyInput.trim()}`,
       logoColor: 'from-amber-500 to-indigo-600',
       accentColor: 'border-amber-500 text-amber-300 bg-amber-500/10',
+      salaryPackage: 'Top Tier Market CTC',
+      tierTag: 'Custom Target',
     };
     setProfile((prev) => ({ ...prev, favouriteCompany: customComp }));
     setCustomCompanyInput('');
   };
 
   const handleLoadSample = (sample: StudentProfile) => {
+    soundManager.playSuccessChime();
     setProfile(sample);
   };
 
@@ -243,22 +260,68 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
         </div>
       </div>
 
+      {/* LinkedIn Auto-Fill & Company Matcher Banner */}
+      {onOpenLinkedIn && (
+        <div className="my-5 p-4 rounded-2xl bg-gradient-to-r from-[#0077B5]/15 via-emerald-950/25 to-teal-950/20 border border-[#0077B5]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#0077B5]/25 border border-[#0077B5]/50 flex items-center justify-center text-[#38bdf8] shrink-0 shadow-md">
+              <Linkedin className="w-6 h-6 fill-current" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
+                  Fill Profile from LinkedIn & Get Company Suggestions
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                  AI Match
+                </span>
+              </div>
+              <p className="text-xs text-slate-300/90 mt-0.5">
+                Paste your LinkedIn URL to auto-extract your skills, coursework, and get matched with top tech recruiters that fit your stack!
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              onOpenLinkedIn();
+            }}
+            className="px-4 py-2.5 rounded-xl bg-[#0077B5] hover:bg-[#0088cc] text-white font-bold text-xs shadow-lg shadow-[#0077B5]/30 flex items-center justify-center gap-2 shrink-0 transition-all cursor-pointer group"
+          >
+            <Sparkles className="w-4 h-4 group-hover:rotate-12 transition-transform" />
+            <span>Import & Match Companies</span>
+          </button>
+        </div>
+      )}
+
       {/* Nav Tabs */}
       <div className="flex gap-1.5 overflow-x-auto py-4 border-b border-slate-800/80 scrollbar-none">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === tab.id
-                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/25 border-transparent'
-                : 'bg-[#020617]/80 text-slate-400 hover:text-slate-200 hover:bg-[#0F172A] border border-slate-800'
-            }`}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-          </button>
-        ))}
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-2 transition-all cursor-pointer ${
+                isActive
+                  ? 'text-white shadow-lg border-transparent'
+                  : 'bg-[#020617]/80 text-slate-400 hover:text-slate-200 hover:bg-[#0F172A] border border-slate-800'
+              }`}
+              style={{
+                background: isActive
+                  ? `linear-gradient(135deg, ${activeTheme?.swatchHex || '#06b6d4'}, ${activeTheme?.secondaryHex || '#2563eb'})`
+                  : undefined,
+                boxShadow: isActive
+                  ? `0 4px 15px ${activeTheme?.swatchHex || '#06b6d4'}40`
+                  : undefined,
+              }}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Form Content by Active Tab */}
@@ -276,35 +339,52 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
             </div>
 
             {/* Currently Selected Favourite Company Banner */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-950/30 via-[#0F172A] to-indigo-950/30 border border-cyan-500/30 flex items-center justify-between shadow-inner">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-white flex items-center justify-center font-black text-xl shadow-lg shadow-cyan-500/20">
+            <div className="p-5 rounded-3xl bg-gradient-to-r from-cyan-950/40 via-[#0F172A] to-indigo-950/40 border border-cyan-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_25px_rgba(34,211,238,0.12)]">
+              <div className="flex items-center gap-4">
+                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${profile.favouriteCompany?.logoColor || 'from-cyan-400 to-blue-600'} text-white flex items-center justify-center font-display font-extrabold text-2xl shadow-xl shadow-cyan-500/20 shrink-0`}>
                   {profile.favouriteCompany?.name.charAt(0) || '🏢'}
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-cyan-400">
-                    Currently Selected Dream Company
-                  </span>
-                  <h4 className="text-lg font-black text-white">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                      {profile.favouriteCompany?.tierTag || 'TARGET DREAM'}
+                    </span>
+                    {profile.favouriteCompany?.salaryPackage && (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                        {profile.favouriteCompany.salaryPackage}
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-xl font-display font-extrabold text-white tracking-tight">
                     {profile.favouriteCompany?.name || 'Google'}
                   </h4>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-slate-300 mt-0.5">
                     {profile.favouriteCompany?.description || 'Software Development Engineer'}
                   </p>
                 </div>
               </div>
 
-              <span className="px-3 py-1 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-full shadow-[0_0_8px_rgba(16,185,129,0.2)]">
-                Active Target
-              </span>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <span className="px-3.5 py-1.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-xl shadow-[0_0_12px_rgba(16,185,129,0.25)] flex items-center gap-1.5 font-mono">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  Active Target Selected
+                </span>
+              </div>
             </div>
 
             {/* Popular Companies Grid */}
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">
-                Top B.Tech Dream Recruiters:
-              </span>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-cyan-400" />
+                  Top B.Tech Dream Recruiters:
+                </span>
+                <span className="text-[11px] text-slate-400 font-mono">
+                  Click to select target criteria
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                 {POPULAR_COMPANIES.map((comp, idx) => {
                   const isSelected = profile.favouriteCompany?.name === comp.name;
                   return (
@@ -312,21 +392,44 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => handleSelectCompany(comp)}
-                      className={`p-3 rounded-2xl border text-left transition-all relative overflow-hidden group cursor-pointer ${
+                      className={`p-3.5 rounded-2xl border text-left transition-all duration-200 relative overflow-hidden group cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-[#0F172A] border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.2)]'
-                          : 'bg-[#020617]/70 border-slate-800 hover:border-slate-700 hover:bg-[#0F172A]'
+                          ? 'bg-[#0F172A] border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.25)] ring-1 ring-cyan-400 scale-[1.01]'
+                          : 'bg-[#020617]/80 border-slate-800/90 hover:border-slate-700 hover:bg-[#0F172A]/90 hover:scale-[1.01]'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-bold text-sm text-slate-100 group-hover:text-cyan-300 transition-colors">
-                          {comp.name}
-                        </span>
-                        {isSelected && <CheckCircle2 className="w-4 h-4 text-cyan-400" />}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${comp.logoColor || 'from-cyan-400 to-blue-600'} text-white flex items-center justify-center font-display font-extrabold text-sm shadow-md shrink-0`}>
+                              {comp.name.charAt(0)}
+                            </div>
+                            <span className="font-display font-bold text-sm text-slate-100 group-hover:text-cyan-300 transition-colors">
+                              {comp.name}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <div className="w-5 h-5 rounded-full bg-cyan-400/20 border border-cyan-400 text-cyan-300 flex items-center justify-center shrink-0">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] text-slate-400 line-clamp-1 mb-2.5 font-sans">
+                          {comp.description}
+                        </p>
                       </div>
-                      <span className="text-[10px] text-slate-400 block truncate">
-                        {comp.category}
-                      </span>
+
+                      <div className="flex items-center justify-between gap-1 pt-2 border-t border-slate-800/80 mt-1">
+                        <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700 truncate max-w-[110px]">
+                          {comp.tierTag || comp.category}
+                        </span>
+                        {comp.salaryPackage && (
+                          <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 whitespace-nowrap">
+                            {comp.salaryPackage}
+                          </span>
+                        )}
+                      </div>
                     </button>
                   );
                 })}
@@ -858,7 +961,11 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
           type="button"
           onClick={() => onSubmit(profile)}
           disabled={isLoading}
-          className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-sm tracking-wide shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2.5 transition-all transform active:scale-98 cursor-pointer"
+          className="w-full sm:w-auto px-8 py-3.5 rounded-full text-white font-black text-sm tracking-wide shadow-lg flex items-center justify-center gap-2.5 transition-all transform active:scale-98 cursor-pointer group"
+          style={{
+            background: `linear-gradient(135deg, ${activeTheme?.swatchHex || '#06b6d4'}, ${activeTheme?.secondaryHex || '#2563eb'})`,
+            boxShadow: `0 8px 24px ${activeTheme?.swatchHex || '#06b6d4'}45`,
+          }}
         >
           {isLoading ? (
             <>
@@ -871,7 +978,7 @@ export const StudentProfileForm: React.FC<StudentProfileFormProps> = ({
             </>
           ) : (
             <>
-              <Sparkles className="w-4 h-4 fill-current" />
+              <Sparkles className="w-4 h-4 fill-current group-hover:rotate-12 transition-transform" />
               <span>Analyze Placement Readiness & Generate Roadmap</span>
             </>
           )}

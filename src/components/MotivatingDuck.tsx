@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, MessageCircle, Flame, Dumbbell, Award, Volume2, RefreshCw, Lightbulb, Zap, Heart } from 'lucide-react';
+import { Sparkles, MessageCircle, Flame, Dumbbell, Award, Volume2, VolumeX, RefreshCw, Lightbulb, Zap, Heart, Bot } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { DuckMotivation } from '../types';
+import { soundManager } from '../utils/audio';
+import { ColorTheme } from '../utils/theme';
 
 interface MotivatingDuckProps {
   duckData?: DuckMotivation;
@@ -11,6 +13,7 @@ interface MotivatingDuckProps {
   favouriteCompany: string;
   studentName: string;
   onRefreshTip?: () => void;
+  activeTheme?: ColorTheme;
 }
 
 export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
@@ -19,18 +22,19 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
   readinessScore,
   favouriteCompany,
   studentName,
+  activeTheme,
 }) => {
   const [currentQuoteIndex, setCurrentQuoteIndex] = useState(0);
   const [isQuacking, setIsQuacking] = useState(false);
-  const [accessory, setAccessory] = useState<'headband' | 'glasses' | 'cap' | 'sunglasses'>(
-    meetsRequirements ? 'cap' : 'headband'
+  const [accessory, setAccessory] = useState<'headband' | 'glasses' | 'cap' | 'sunglasses' | 'cyber'>(
+    meetsRequirements ? 'cap' : 'cyber'
   );
   const [activeMood, setActiveMood] = useState<'determined' | 'cheering' | 'coaching' | 'proud' | 'quizzing'>(
     duckData?.mood || (meetsRequirements ? 'proud' : 'determined')
   );
   const [isFetchingPepTalk, setIsFetchingPepTalk] = useState(false);
   const [customPepTalk, setCustomPepTalk] = useState<string | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundMuted, setSoundMuted] = useState(soundManager.getIsMuted());
 
   useEffect(() => {
     if (duckData?.mood) {
@@ -38,44 +42,16 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
     }
   }, [duckData]);
 
-  // Web Audio API friendly synthesized Quack sound
-  const playQuackSound = () => {
-    if (!soundEnabled) return;
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(450, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.18);
-      
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
-      
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      
-      osc.start();
-      osc.stop(ctx.currentTime + 0.19);
-    } catch (e) {
-      console.log('Audio context not allowed or not available');
-    }
-  };
-
   const handleDuckClick = () => {
     setIsQuacking(true);
-    playQuackSound();
+    soundManager.playQuack();
     
-    // Trigger celebratory small confetti if clicked
+    // Trigger celebratory confetti using Matrix Emerald colors!
     confetti({
-      particleCount: 25,
-      spread: 60,
+      particleCount: 30,
+      spread: 70,
       origin: { y: 0.65 },
-      colors: ['#F59E0B', '#FBBF24', '#38BDF8', '#10B981']
+      colors: activeTheme?.confettiColors || ['#10b981', '#34d399', '#6ee7b7', '#059669', '#a7f3d0'],
     });
 
     setTimeout(() => {
@@ -83,9 +59,17 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
     }, 450);
   };
 
+  const handleToggleSound = () => {
+    const isNowMuted = soundManager.toggleMute();
+    setSoundMuted(isNowMuted);
+    if (!isNowMuted) {
+      soundManager.playClick();
+    }
+  };
+
   const handleGetPepTalk = async () => {
     setIsFetchingPepTalk(true);
-    playQuackSound();
+    soundManager.playClick();
     try {
       const res = await fetch('/api/duck-pep-talk', {
         method: 'POST',
@@ -100,6 +84,13 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
       const data = await res.json();
       if (data?.data?.message) {
         setCustomPepTalk(data.data.message);
+        soundManager.playLevelUp();
+        confetti({
+          particleCount: 40,
+          spread: 80,
+          origin: { y: 0.6 },
+          colors: ['#22d3ee', '#fbbf24', '#60a5fa']
+        });
       }
     } catch (err) {
       console.error(err);
@@ -146,19 +137,23 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
 
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            className="p-1.5 rounded-lg bg-[#020617] hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-800 transition-colors text-xs flex items-center gap-1 cursor-pointer"
-            title={soundEnabled ? 'Mute Duck Quacks' : 'Enable Duck Quacks'}
+            onClick={handleToggleSound}
+            className="p-1.5 rounded-lg bg-[#020617] hover:bg-slate-800 text-slate-400 hover:text-cyan-300 border border-slate-800 transition-colors text-xs flex items-center gap-1 cursor-pointer"
+            title={soundMuted ? 'Unmute Audio' : 'Mute Audio'}
           >
-            <Volume2 className={`w-3.5 h-3.5 ${soundEnabled ? 'text-amber-400' : 'text-slate-500'}`} />
+            {soundMuted ? (
+              <VolumeX className="w-3.5 h-3.5 text-slate-500" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+            )}
           </button>
 
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border ${
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border font-mono ${
             meetsRequirements
               ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
               : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
           }`}>
-            {meetsRequirements ? '🏆 Proud Coach' : '🔥 Determination'}
+            {meetsRequirements ? '🏆 SDE Offer Ready' : '⚡ High Potential'}
           </span>
         </div>
       </div>
@@ -326,6 +321,18 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
                 </g>
               )}
 
+              {accessory === 'cyber' && (
+                <g>
+                  {/* Cyber Matrix HUD Visor */}
+                  <polygon points="46,50 86,48 84,62 44,64" fill="#065f46" opacity="0.9" stroke="#10b981" strokeWidth="1.5" />
+                  <line x1="48" y1="56" x2="82" y2="54" stroke="#a7f3d0" strokeWidth="1.5" />
+                  <circle cx="54" cy="56" r="1.5" fill="#f0fdf4" />
+                  <circle cx="72" cy="54" r="1.5" fill="#f0fdf4" />
+                  {/* Hologram scanline */}
+                  <line x1="45" y1="59" x2="83" y2="57" stroke="#34d399" strokeWidth="1" strokeDasharray="2,2" />
+                </g>
+              )}
+
               {/* Sparks / Motivating Energy particles when readiness is low (needs effort) */}
               {!meetsRequirements && (
                 <g>
@@ -336,40 +343,62 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
             </svg>
 
             {/* Click to quack prompt */}
-            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-slate-900/90 text-[10px] text-amber-300 font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 whitespace-nowrap shadow group-hover:border-amber-400">
+            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-slate-900/90 text-[10px] font-mono text-emerald-300 font-semibold px-2.5 py-0.5 rounded-full border border-emerald-500/40 whitespace-nowrap shadow-lg group-hover:border-emerald-400">
               Click to Quack! 🦆
             </div>
           </motion.div>
         </div>
 
         {/* Accessory Switcher Pill Row */}
-        <div className="flex items-center gap-1 my-2">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 my-2">
           <button
-            onClick={() => setAccessory('headband')}
-            className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-all ${
+            onClick={() => {
+              soundManager.playClick();
+              setAccessory('cyber');
+            }}
+            className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+              accessory === 'cyber'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow-[0_0_8px_rgba(16,185,129,0.25)]'
+                : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-slate-700/50'
+            }`}
+          >
+            ⚡ Matrix HUD
+          </button>
+          <button
+            onClick={() => {
+              soundManager.playClick();
+              setAccessory('headband');
+            }}
+            className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
               accessory === 'headband'
-                ? 'bg-red-500/20 text-red-300 border border-red-500/40'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-red-500/20 text-red-300 border border-red-500/50 shadow-[0_0_8px_rgba(239,68,68,0.25)]'
+                : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-slate-700/50'
             }`}
           >
             🔥 Grind Band
           </button>
           <button
-            onClick={() => setAccessory('cap')}
-            className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-all ${
+            onClick={() => {
+              soundManager.playClick();
+              setAccessory('cap');
+            }}
+            className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
               accessory === 'cap'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-[0_0_8px_rgba(245,158,11,0.25)]'
+                : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-slate-700/50'
             }`}
           >
             🎓 SDE Grad
           </button>
           <button
-            onClick={() => setAccessory('sunglasses')}
-            className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-all ${
+            onClick={() => {
+              soundManager.playClick();
+              setAccessory('sunglasses');
+            }}
+            className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
               accessory === 'sunglasses'
-                ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-[0_0_8px_rgba(56,189,248,0.25)]'
+                : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-slate-700/50'
             }`}
           >
             😎 Offer Mode
@@ -377,23 +406,23 @@ export const MotivatingDuck: React.FC<MotivatingDuckProps> = ({
         </div>
 
         {/* Motivating Action Card */}
-        <div className="w-full mt-3 bg-[#020617]/70 rounded-2xl p-3.5 border border-slate-800/90 shadow-inner">
+        <div className="w-full mt-3 bg-[#020617]/80 rounded-2xl p-3.5 border border-slate-800/90 shadow-inner">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1">
-              <Zap className="w-3 h-3" /> Duck Action Tip
+            <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1">
+              <Zap className="w-3 h-3 text-cyan-400" /> Duck Action Mantra
             </span>
             <button
               onClick={() => {
+                soundManager.playClick();
                 setCurrentQuoteIndex((prev) => prev + 1);
                 setCustomPepTalk(null);
-                playQuackSound();
               }}
-              className="text-[10px] text-slate-400 hover:text-cyan-300 flex items-center gap-0.5 transition-colors cursor-pointer"
+              className="text-[10px] font-mono text-slate-400 hover:text-cyan-300 flex items-center gap-0.5 transition-colors cursor-pointer"
             >
               <RefreshCw className="w-2.5 h-2.5" /> Next Mantra
             </button>
           </div>
-          <p className="text-xs text-slate-300 italic leading-relaxed">
+          <p className="text-xs text-slate-200 italic leading-relaxed font-sans">
             "{duckData?.actionableTodayTip || `Spend 45 mins on ${favouriteCompany}'s high-frequency problem list today! Consistency beats anxiety every single time! 🦆💪`}"
           </p>
         </div>

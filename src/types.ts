@@ -1,150 +1,145 @@
-export type SkillLevel = 'Beginner' | 'Intermediate' | 'Advanced';
-export type SkillCategory = 'Programming' | 'DSA' | 'Framework' | 'Database' | 'Core CS' | 'Tools' | 'Soft Skills';
+export type TargetYear = '1st Year' | '2nd Year' | '3rd Year' | '4th Year';
+
+export type SkillProficiency = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
+export type SkillLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
+export type SkillCategory =
+  | 'Core Language'
+  | 'Data Structures'
+  | 'Algorithms'
+  | 'Web'
+  | 'Database'
+  | 'DevOps'
+  | 'Core CS'
+  | 'Programming'
+  | 'DSA'
+  | 'Framework'
+  | 'Tools'
+  | 'Soft Skills'
+  | string;
 
 export interface SkillItem {
   name: string;
   category: SkillCategory;
-  level: SkillLevel;
+  proficiency?: SkillProficiency;
+  level?: SkillLevel;
 }
 
-export interface StudentProject {
+export interface ProjectItem {
+  id: string;
   title: string;
-  techStack: string;
+  techStack: string[];
   description: string;
-  liveLink?: string;
+  metricsOrImpact?: string;
 }
 
-export interface StudentEducation {
-  tenthPercentage: string;
-  twelfthPercentage: string;
-  btechCollege: string;
-  btechBranch: string;
-  cgpa: number;
-  currentYear: '1st Year' | '2nd Year' | '3rd Year' | '4th Year';
-  currentSemester: string;
-  certifications: string[];
-  projects: StudentProject[];
-}
-
-export interface CareerGoals {
-  targetRole: string;
-  placementTimeline: string;
-  targetPackageCategory: string;
-  dreamAspirations: string;
-}
+export type StudentProject = ProjectItem;
 
 export interface StudentProfile {
-  id?: string;
   fullName: string;
-  email?: string;
-  btechBranch: string;
-  yearOfStudy: '1st Year' | '2nd Year' | '3rd Year' | '4th Year';
-  currentSemester: string;
+  email: string;
   collegeName: string;
+  btechBranch: string;
+  yearOfStudy: TargetYear;
+  currentSemester: string;
   cgpa: number;
-  education: StudentEducation;
   skills: SkillItem[];
-  interests: string[];
-  careerGoals: CareerGoals;
-  strengths: string[];
-  weaknesses: string[];
-  favouriteCompany: CompanyTarget;
+  competitiveProfiles?: {
+    leetcodeRating?: number;
+    codeforcesRating?: number;
+    hackerrankStars?: number;
+    githubUsername?: string;
+  };
+  projects?: ProjectItem[];
+  favouriteCompany?: CompanyTarget;
+  dreamPackageLPA?: number;
+  primaryGoal?: 'Tier 1 Product' | 'FAANG / Big Tech' | 'High-Growth Startup' | 'Service Company';
+  interests?: string[];
+  strengths?: string[];
+  weaknesses?: string[];
+  summary?: string;
+  careerGoals?: any;
+  education?: {
+    btechBranch?: string;
+    btechCollege?: string;
+    cgpa?: number;
+    tenthPercentage?: number | string;
+    twelfthOrDiplomaPercentage?: number | string;
+    graduationYear?: number;
+    [key: string]: any;
+  };
 }
 
 export interface CompanyTarget {
+  id?: string;
   name: string;
-  customRole?: string;
-  category?: 'Product / FAANG+' | 'Tier 1 Tech' | 'Fintech' | 'Service / Mass Recruiter' | 'Startup' | 'Custom';
+  tier?: 'FAANG' | 'Tier-1 Product' | 'Unicorn Startup' | 'High-Paying Fintech' | 'Mass Recruiter' | string;
+  logoBadge?: string;
+  minCgpaCriteria?: number;
+  primaryTechStack?: string[];
+  expectedTopics?: string[];
+  typicalPackageRange?: string;
+  sampleInterviewRounds?: string[];
+  category?: string;
   logoColor?: string;
   accentColor?: string;
   description?: string;
+  tierTag?: string;
+  salaryPackage?: string;
+  customRole?: string;
 }
 
 export interface CompanyOverview {
-  hiringProfile: string;
-  typicalRounds: string[];
-  keyTechStack: string[];
-  cgpaCutoff: string;
-  expectedDifficulty: 'Moderate' | 'High' | 'Very High';
-}
-
-export interface JobReadinessBreakdown {
-  dsaProblemSolving: number;
-  coreCsFundamentals: number;
-  techStackAndProjects: number;
-  systemDesignArchitecture: number;
-  behavioralAndCommunication: number;
+  name: string;
+  description: string;
+  hiringFocus: string;
+  hiringBar: 'Moderate' | 'High' | 'Extremely High';
+  typicalCgpaCutoff: number;
+  selectionRatioEstimate: string;
 }
 
 export interface JobReadiness {
   overallScore: number;
-  status: 'Placement Ready' | 'Near Target' | 'Building Readiness' | 'Early Stage';
-  meetsRequirements: boolean;
-  breakdown: JobReadinessBreakdown;
-  verdict: string;
-  keyStrengthsLeveraged: string[];
-  criticalGapsToClose: string[];
-}
-
-export interface MatchedSkill {
-  name: string;
-  category: string;
-  note: string;
-}
-
-export interface PartialSkill {
-  name: string;
-  category: string;
-  currentLevel: string;
-  requiredLevel: string;
-  actionNeeded: string;
-}
-
-export interface MissingSkill {
-  name: string;
-  category: string;
-  priority: 'High' | 'Medium' | 'Low';
-  reason: string;
+  readinessVerdict: 'Placement Ready' | 'Near Ready (Needs Polish)' | 'Early Prep Stage' | 'Urgent Foundation Needed';
+  strengthsSummary: string[];
+  criticalGapsSummary: string[];
+  breakdown: {
+    dsaScore: number;
+    systemDesignScore: number;
+    coreCsScore: number;
+    projectsScore: number;
+    communicationScore: number;
+  };
 }
 
 export interface SkillGap {
-  matchedSkills: MatchedSkill[];
-  partialSkills: PartialSkill[];
-  missingSkills: MissingSkill[];
-}
-
-export interface RoadmapMilestone {
-  id?: string;
-  task: string;
-  completed: boolean;
-  details: string;
-  category: 'DSA' | 'Projects' | 'Core CS' | 'Mock Prep' | 'HR';
+  missingPrerequisites: string[];
+  topicsToUpgrade: Array<{
+    skill: string;
+    currentLevel: string;
+    requiredLevel: string;
+    frequencyInInterviews: 'High' | 'Medium' | 'Mandatory';
+  }>;
+  fastTrackStudyPlan: string[];
 }
 
 export interface RoadmapPhase {
   phaseNumber: number;
-  title: string;
-  timelineWeeks: string;
-  focusArea: string;
-  milestones: RoadmapMilestone[];
-  deliverable: string;
-}
-
-export interface CuratedResource {
-  title: string;
-  type: 'Practice Problems' | 'Course/Tutorial' | 'Docs/Guide' | 'Project Blueprint';
-  platform: string;
-  linkOrQuery: string;
+  timeframe: string;
+  focusTitle: string;
+  keyMilestones: string[];
+  recommendedDailyCommitmentHours: number;
+  checkpointTest: string;
 }
 
 export interface LearningRecommendation {
   id: string;
   topic: string;
-  category: string;
+  type: 'Video Lecture' | 'Practice Sheet' | 'Documentation' | 'Mock Test' | 'Interactive Sandbox';
+  title: string;
+  estimatedHours: number;
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
-  whyNeededForCompany: string;
-  estimatedHours: string;
-  curatedResources: CuratedResource[];
+  linkUrl: string;
+  isFree: boolean;
   targetInterviewQuestions: string[];
 }
 
@@ -157,6 +152,48 @@ export interface DuckMotivation {
   duckSoundQuote: string;
 }
 
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+  college?: string;
+  branch?: string;
+  year?: string;
+  authProvider: 'google' | 'github' | 'email' | 'demo';
+}
+
+export interface LinkedInCompanySuggestion {
+  companyName: string;
+  tier: string;
+  matchScore: number;
+  recommendedRole: string;
+  matchedSkills: string[];
+  missingSkillsToBridge: string[];
+  whyGoodFit: string;
+  hiringFocus: string;
+  typicalPackage: string;
+}
+
+export interface LinkedInAnalysisResult {
+  profileData: {
+    fullName: string;
+    headline?: string;
+    collegeName: string;
+    btechBranch: string;
+    yearOfStudy: '1st Year' | '2nd Year' | '3rd Year' | '4th Year';
+    currentSemester?: string;
+    cgpa?: number;
+    skills: SkillItem[];
+    strengths: string[];
+    weaknesses: string[];
+    summary: string;
+    targetRole?: string;
+    certifications?: string[];
+  };
+  companySuggestions: LinkedInCompanySuggestion[];
+}
+
 export interface PlacementAnalysis {
   favouriteCompany: string;
   targetRole: string;
@@ -166,4 +203,264 @@ export interface PlacementAnalysis {
   careerPathRoadmap: RoadmapPhase[];
   learningRecommendations: LearningRecommendation[];
   duckMotivation: DuckMotivation;
+}
+
+// PlaceMate AI Platform Types
+export type NavView =
+  | 'dashboard'
+  | 'practice'
+  | 'interview'
+  | 'resume'
+  | 'companies'
+  | 'roadmap'
+  | 'assessment'
+  | 'leaderboard';
+
+export interface BadgeItem {
+  id: string;
+  title: string;
+  label?: string;
+  icon: string;
+  description: string;
+  unlocked: boolean;
+  unlockedAt?: string;
+}
+
+export interface GamificationState {
+  xp: number;
+  level: string;
+  streakDays: number;
+  problemsSolved: number;
+  mockInterviewsCompleted: number;
+  quizzesCompleted: number;
+  resumesAnalyzed: number;
+  rank: number;
+  badges: BadgeItem[];
+}
+
+export interface CodingProblem {
+  id: string;
+  title: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  category: 'Arrays' | 'Strings' | 'Two Pointers' | 'Trees' | 'Dynamic Programming' | 'Graphs' | 'Linked List' | 'SQL';
+  acceptanceRate: string;
+  companyTags: string[];
+  description: string;
+  examples: Array<{
+    input: string;
+    output: string;
+    explanation?: string;
+  }>;
+  starterCode: {
+    cpp: string;
+    java: string;
+    python: string;
+    javascript: string;
+  };
+  testCases: Array<{
+    input: string;
+    expected: string;
+  }>;
+  hint: string;
+  aiExplanation: string;
+}
+
+export interface AptitudeQuizQuestion {
+  id: string;
+  category: 'Quantitative' | 'Logical' | 'Verbal' | 'Time-Based';
+  topic: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  shortcutFormula?: string;
+}
+
+export interface MockInterviewRoleConfig {
+  role: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  companyFocus?: string;
+}
+
+export interface InterviewQuestionItem {
+  id: string;
+  question: string;
+  category: 'DSA & Algorithms' | 'System Design' | 'Core CS & OOP' | 'Behavioral & Leadership' | 'Live Problem Solving';
+  expectedKeyPoints: string[];
+}
+
+export interface InterviewAnswerEvaluation {
+  communicationScore: number;
+  technicalScore: number;
+  confidenceScore: number;
+  relevanceScore: number;
+  overallScore: number;
+  feedback: string;
+  suggestions: string[];
+  idealModelAnswer: string;
+}
+
+export interface ResumeAnalysisOutput {
+  overallScore: number;
+  atsCompatibility: number;
+  detectedSkills: string[];
+  missingSkills: string[];
+  strengths: string[];
+  improvementSuggestions: string[];
+  bulletRewrites: Array<{
+    original: string;
+    improved: string;
+    impactReason: string;
+  }>;
+}
+
+export interface CompanyProfile {
+  id: string;
+  name: string;
+  logo: string;
+  roleTitle: string;
+  difficulty: string;
+  hiringProcess: Array<{
+    roundName: string;
+    duration: string;
+    description: string;
+  }>;
+  examPattern: {
+    duration: string;
+    platform: string;
+    negativeMarking: string;
+    sections: Array<{
+      sectionName: string;
+      questions: number;
+      duration: string;
+    }>;
+  };
+  frequentCodingQuestions: Array<{
+    title: string;
+    difficulty: string;
+    category: string;
+    frequency: string;
+  }>;
+  interviewExperiences: Array<{
+    candidateName: string;
+    role: string;
+    batchYear: string;
+    verdict: string;
+    summary: string;
+    tips: string;
+  }>;
+  syllabusWeightage: Array<{
+    topic: string;
+    weightage: number;
+  }>;
+}
+
+export interface CompanyDetailedProfile {
+  id: string;
+  name: string;
+  brandColor: string;
+  logo: string;
+  roles: string[];
+  difficulty: 'Moderate' | 'High' | 'Very High';
+  expectedSkills: string[];
+  frequentlyAskedTopics: string[];
+  typicalPackage: string;
+  tier: string;
+  interviewRounds: string[];
+  preparationRoadmap: string[];
+  topQuestions: string[];
+}
+
+export interface RoadmapTask {
+  title: string;
+  completed: boolean;
+}
+
+export interface RoadmapStage {
+  id: string;
+  stageNumber: number;
+  title: string;
+  description: string;
+  tasks: RoadmapTask[];
+  isCompleted: boolean;
+}
+
+export interface SkillDiagnosticResult {
+  readinessScore: number;
+  skillsRadar: Array<{
+    skill: string;
+    score: number;
+    maxScore: number;
+  }>;
+  skillGaps: Array<{
+    skill: string;
+    severity: string;
+    advice: string;
+  }>;
+  recommendedPath: Array<{
+    step: number;
+    title: string;
+    description: string;
+    actionLink: string;
+  }>;
+}
+
+export interface LeaderboardUser {
+  id: string;
+  rank: number;
+  name: string;
+  college: string;
+  avatar: string;
+  problemsSolved: number;
+  streakDays: number;
+  xp: number;
+  isCurrentUser?: boolean;
+  badge?: string;
+}
+
+export interface SkillRadarItem {
+  subject: string;
+  score: number;
+  targetScore: number;
+  benchmarkScore: number;
+  verdict: 'Strong' | 'Average' | 'Needs Work';
+}
+
+export interface DailyMission {
+  id: string;
+  title: string;
+  category: 'Coding' | 'Aptitude' | 'Interview' | 'Resume' | 'Core CS';
+  xp: number;
+  completed: boolean;
+  estimatedMinutes: number;
+  actionLink: NavView;
+}
+
+export interface ReadinessPillar {
+  id: string;
+  name: string;
+  score: number;
+  benchmark: number;
+  status: 'Strong' | 'On Track' | 'Needs Practice' | 'Critical';
+  description: string;
+  recommendedAction: string;
+  actionView: NavView;
+  icon: string;
+}
+
+export interface ProgressJourneyStage {
+  id: string;
+  name: string;
+  tagline: string;
+  status: 'completed' | 'current' | 'locked';
+  minScore: number;
+  criteria: string[];
+}
+
+export interface AIChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
+  actionPills?: string[];
 }

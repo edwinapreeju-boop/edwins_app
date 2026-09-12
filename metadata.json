@@ -1,6 +1,6 @@
 {
-  "name": "AI PLACEMENT BUDDY",
-  "description": "AI-powered placement buddy for B.Tech students providing personalized roadmaps, skill gap analysis, learning recommendations, and job readiness with an emoting motivating duck companion.",
+  "name": "AI Placement Buddy",
+  "description": "AI Placement Buddy – Your AI-powered buddy for placement success. Featuring AI resume analysis, live mock interviews, coding practice, company preparation playbooks, and gamified progress.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

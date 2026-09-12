@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Map, Calendar, CheckSquare, Square, Flag, Compass, ChevronDown, ChevronUp, Sparkles, Trophy } from 'lucide-react';
 import { RoadmapPhase } from '../types';
+import { soundManager } from '../utils/audio';
 
 interface CareerPathRoadmapProps {
   roadmap: RoadmapPhase[];
@@ -150,7 +151,14 @@ export const CareerPathRoadmap: React.FC<CareerPathRoadmapProps> = ({
                       {phaseMilestones.map((milestone, mIdx) => (
                         <div
                           key={mIdx}
-                          onClick={() => onMilestoneToggle?.(phaseIdx, mIdx)}
+                          onClick={() => {
+                            if (!milestone.completed) {
+                              soundManager.playSuccessChime();
+                            } else {
+                              soundManager.playClick();
+                            }
+                            onMilestoneToggle?.(phaseIdx, mIdx);
+                          }}
                           className={`p-3 rounded-xl border text-xs flex items-start gap-3 cursor-pointer transition-all ${
                             milestone.completed
                               ? 'bg-emerald-950/20 border-emerald-500/30 text-slate-300 shadow-[0_0_8px_rgba(16,185,129,0.1)]'

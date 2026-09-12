@@ -6,91 +6,117 @@ export const POPULAR_COMPANIES: CompanyTarget[] = [
     category: 'Product / FAANG+',
     logoColor: 'from-blue-500 via-red-500 to-yellow-500',
     accentColor: 'border-blue-500 text-blue-400 bg-blue-500/10',
-    description: 'SDE-1, Cloud & AI Engineering'
+    description: 'SDE-1, Cloud & AI Engineering',
+    salaryPackage: '₹35 - 60 LPA',
+    tierTag: 'Dream FAANG'
   },
   {
     name: 'Microsoft',
     category: 'Product / FAANG+',
     logoColor: 'from-blue-600 to-cyan-500',
     accentColor: 'border-sky-500 text-sky-400 bg-sky-500/10',
-    description: 'Software Engineer, Azure & Core Services'
+    description: 'Software Engineer, Azure & Core Services',
+    salaryPackage: '₹28 - 48 LPA',
+    tierTag: 'Tier-1 Product'
   },
   {
     name: 'Amazon',
     category: 'Product / FAANG+',
     logoColor: 'from-amber-500 to-orange-600',
     accentColor: 'border-amber-500 text-amber-400 bg-amber-500/10',
-    description: 'SDE-1, AWS & E-Commerce Systems'
+    description: 'SDE-1, AWS & E-Commerce Systems',
+    salaryPackage: '₹30 - 45 LPA',
+    tierTag: 'Dream FAANG'
   },
   {
     name: 'Atlassian',
     category: 'Product / FAANG+',
     logoColor: 'from-blue-600 to-indigo-600',
     accentColor: 'border-indigo-500 text-indigo-400 bg-indigo-500/10',
-    description: 'Associate Software Engineer, Jira/Confluence'
+    description: 'Associate Software Engineer, Jira/Confluence',
+    salaryPackage: '₹38 - 62 LPA',
+    tierTag: 'Super Dream'
   },
   {
     name: 'Adobe',
     category: 'Product / FAANG+',
     logoColor: 'from-red-600 to-rose-700',
     accentColor: 'border-rose-500 text-rose-400 bg-rose-500/10',
-    description: 'Member of Technical Staff (MTS-1)'
+    description: 'Member of Technical Staff (MTS-1)',
+    salaryPackage: '₹26 - 44 LPA',
+    tierTag: 'Tier-1 Product'
   },
   {
     name: 'Uber',
     category: 'Product / FAANG+',
     logoColor: 'from-zinc-900 via-zinc-800 to-zinc-700',
     accentColor: 'border-zinc-400 text-zinc-300 bg-zinc-800/40',
-    description: 'Software Engineer, Mobility & Distributed Systems'
+    description: 'Software Engineer, Mobility & Distributed Systems',
+    salaryPackage: '₹40 - 65 LPA',
+    tierTag: 'Super Dream'
   },
   {
     name: 'Flipkart',
     category: 'Tier 1 Tech',
     logoColor: 'from-blue-500 to-yellow-500',
     accentColor: 'border-yellow-500 text-yellow-400 bg-yellow-500/10',
-    description: 'SDE-1, Supply Chain & High-Scale Backend'
+    description: 'SDE-1, Supply Chain & High-Scale Backend',
+    salaryPackage: '₹22 - 36 LPA',
+    tierTag: 'Tier-1 Tech'
   },
   {
     name: 'Goldman Sachs',
     category: 'Fintech',
     logoColor: 'from-sky-700 to-blue-900',
     accentColor: 'border-cyan-500 text-cyan-400 bg-cyan-500/10',
-    description: 'Engineering Analyst, High-Frequency Trading'
+    description: 'Engineering Analyst, High-Frequency Trading',
+    salaryPackage: '₹26 - 40 LPA',
+    tierTag: 'Fintech Quant'
   },
   {
     name: 'NVIDIA',
     category: 'Tier 1 Tech',
     logoColor: 'from-emerald-500 to-green-700',
     accentColor: 'border-emerald-500 text-emerald-400 bg-emerald-500/10',
-    description: 'Software & GPU Systems Engineer'
+    description: 'Software & GPU Systems Engineer',
+    salaryPackage: '₹28 - 46 LPA',
+    tierTag: 'AI & Systems'
   },
   {
     name: 'Cisco',
     category: 'Tier 1 Tech',
     logoColor: 'from-teal-500 to-blue-600',
     accentColor: 'border-teal-500 text-teal-400 bg-teal-500/10',
-    description: 'Software Consulting Engineer / Network SDE'
+    description: 'Software Consulting Engineer / Network SDE',
+    salaryPackage: '₹18 - 26 LPA',
+    tierTag: 'Tier-1 Tech'
   },
   {
     name: 'Salesforce',
     category: 'Product / FAANG+',
     logoColor: 'from-sky-400 to-blue-600',
     accentColor: 'border-sky-400 text-sky-300 bg-sky-500/10',
-    description: 'Associate Software Engineer, Platform Cloud'
+    description: 'Associate Software Engineer, Platform Cloud',
+    salaryPackage: '₹25 - 42 LPA',
+    tierTag: 'Cloud Giant'
   },
   {
     name: 'TCS (Digital / Prime)',
     category: 'Service / Mass Recruiter',
     logoColor: 'from-purple-600 to-indigo-800',
     accentColor: 'border-purple-500 text-purple-400 bg-purple-500/10',
-    description: 'Digital / Prime Developer Cadre (7-9 LPA)'
+    description: 'Digital / Prime Developer Cadre (7-9 LPA)',
+    salaryPackage: '₹7.5 - 11 LPA',
+    tierTag: 'Digital Prime'
   },
   {
     name: 'Infosys (SpringBoard / SES)',
     category: 'Service / Mass Recruiter',
     logoColor: 'from-blue-600 to-blue-800',
     accentColor: 'border-blue-500 text-blue-300 bg-blue-500/10',
-    description: 'Specialist Programmer (SES) / DSE'
+    description: 'Specialist Programmer (SES) / DSE',
+    salaryPackage: '₹8 - 12 LPA',
+    tierTag: 'Specialist IT'
   }
 ];
 

@@ -1,331 +1,299 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import {
-  Sparkles,
-  Compass,
-  Layers,
-  GraduationCap,
-  Target,
-  Building2,
-  CheckCircle2,
-  Flame,
-  ArrowRight,
-  TrendingUp,
-  Award,
-  BookOpen,
-  RefreshCw,
-  AlertTriangle,
-  FileDown,
-  Share2,
-} from 'lucide-react';
-import confetti from 'canvas-confetti';
-import { StudentProfile, PlacementAnalysis } from './types';
-import { SAMPLE_PROFILES } from './data/mockData';
+import { NavView, UserAccount, GamificationState } from './types';
 import { Navbar } from './components/Navbar';
-import { StudentProfileForm } from './components/StudentProfileForm';
-import { JobReadinessCard } from './components/JobReadinessCard';
-import { MotivatingDuck } from './components/MotivatingDuck';
-import { SkillGapCard } from './components/SkillGapCard';
-import { CareerPathRoadmap } from './components/CareerPathRoadmap';
-import { LearningRecommendations } from './components/LearningRecommendations';
-import { ProfileSummaryCard } from './components/ProfileSummaryCard';
+import { HeroSection } from './components/HeroSection';
+import { DashboardView } from './components/DashboardView';
+import { CodingPracticeView } from './components/CodingPracticeView';
+import { AptitudeQuizView } from './components/AptitudeQuizView';
+import { MockInterviewView } from './components/MockInterviewView';
+import { ResumeAnalyzerView } from './components/ResumeAnalyzerView';
+import { CompanyPrepView } from './components/CompanyPrepView';
+import { RoadmapView } from './components/RoadmapView';
+import { SkillAssessmentView } from './components/SkillAssessmentView';
+import { LeaderboardView } from './components/LeaderboardView';
+import { FloatingAIChat } from './components/FloatingAIChat';
+import { SignInModal } from './components/SignInModal';
+import { MotivationalSection } from './components/MotivationalSection';
+import { SuccessStoriesSection } from './components/SuccessStoriesSection';
+import { INITIAL_GAMIFICATION } from './data/placemateData';
+import { soundManager } from './utils/audio';
+import { Code2, Target, Sparkles, CheckCircle2, ChevronRight } from 'lucide-react';
 
 export default function App() {
-  const [profile, setProfile] = useState<StudentProfile>(SAMPLE_PROFILES[0].profile);
-  const [analysis, setAnalysis] = useState<PlacementAnalysis | null>(null);
-  const [activeView, setActiveView] = useState<'form' | 'analysis'>('form');
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<NavView>('dashboard');
+  const [practiceSubTab, setPracticeSubTab] = useState<'coding' | 'aptitude'>('coding');
 
-  // Auto run initial sample analysis on load so user immediately sees a live rich preview
-  useEffect(() => {
-    handleAnalyzeProfile(SAMPLE_PROFILES[0].profile, false);
-  }, []);
-
-  const handleAnalyzeProfile = async (targetProfile: StudentProfile, shouldSwitchView = true) => {
-    setIsLoading(true);
-    setErrorMessage(null);
-
+  // Gamification state
+  const [gamification, setGamification] = useState<GamificationState>(() => {
     try {
-      const response = await fetch('/api/analyze-placement', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentProfile: targetProfile,
-          favouriteCompany: targetProfile.favouriteCompany,
-        }),
-      });
-
-      const resData = await response.json();
-      if (!response.ok || !resData.success) {
-        throw new Error(resData.error || 'Failed to analyze placement profile');
-      }
-
-      setAnalysis(resData.data);
-      setProfile(targetProfile);
-
-      if (shouldSwitchView) {
-        setActiveView('analysis');
-        // Celebrate with confetti if ready or high score
-        if (resData.data?.jobReadiness?.overallScore >= 75) {
-          confetti({
-            particleCount: 70,
-            spread: 80,
-            origin: { y: 0.6 },
-            colors: ['#F59E0B', '#10B981', '#38BDF8', '#6366F1'],
-          });
-        }
-      }
-    } catch (err: any) {
-      console.error('Error analyzing profile:', err);
-      setErrorMessage(err.message || 'An error occurred while generating analysis.');
-    } finally {
-      setIsLoading(false);
+      const saved = localStorage.getItem('placemate_ai_gamification');
+      return saved ? JSON.parse(saved) : INITIAL_GAMIFICATION;
+    } catch {
+      return INITIAL_GAMIFICATION;
     }
+  });
+
+  // User Authentication State
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
+    try {
+      const saved = localStorage.getItem('placemate_ai_user');
+      return saved
+        ? JSON.parse(saved)
+        : {
+            id: 'demo-user-1',
+            name: 'Alex Chen',
+            email: 'alex.chen@nitk.edu.in',
+            avatarUrl: '',
+            college: 'National Institute of Technology Karnataka (NITK)',
+            branch: 'Computer Science & Engineering',
+            year: '3rd Year',
+            authProvider: 'demo',
+          };
+    } catch {
+      return null;
+    }
+  });
+
+  const [isSignInOpen, setIsSignInOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 4000);
   };
 
-  const handleMilestoneToggle = (phaseIdx: number, milestoneIdx: number) => {
-    if (!analysis) return;
-
-    setAnalysis((prev) => {
-      if (!prev) return prev;
-      const updatedPhases = [...prev.careerPathRoadmap];
-      const targetMilestone = updatedPhases[phaseIdx]?.milestones?.[milestoneIdx];
-
-      if (targetMilestone) {
-        const nextState = !targetMilestone.completed;
-        targetMilestone.completed = nextState;
-
-        // If completed, trigger small celebration
-        if (nextState) {
-          confetti({
-            particleCount: 20,
-            spread: 50,
-            origin: { y: 0.7 },
-            colors: ['#10B981', '#34D399', '#FBBF24'],
-          });
-        }
-      }
-
-      // Recalculate dynamic overall readiness bump if milestones are completed
-      const allMilestones = updatedPhases.flatMap((p) => p.milestones || []);
-      const completedCount = allMilestones.filter((m) => m.completed).length;
-      const totalCount = allMilestones.length || 1;
-      const bonusScore = Math.round((completedCount / totalCount) * 15);
-      const baseScore = prev.jobReadiness.overallScore;
-
-      return {
+  const handleGainXP = (amount: number, reason: string) => {
+    setGamification((prev) => {
+      const newXP = prev.xp + amount;
+      const updated = {
         ...prev,
-        careerPathRoadmap: updatedPhases,
+        xp: newXP,
+        level: newXP > 3000 ? 'Level 5 (Elite Placer)' : newXP > 2500 ? 'Level 4 (FAANG Ready)' : 'Level 3 (Senior Candidate)',
       };
+      try {
+        localStorage.setItem('placemate_ai_gamification', JSON.stringify(updated));
+      } catch (e) {
+        console.warn('Gamification save error', e);
+      }
+      return updated;
     });
+
+    showToast(`+${amount} XP: ${reason}`);
   };
 
-  const handleReset = () => {
-    setProfile(SAMPLE_PROFILES[0].profile);
-    setActiveView('form');
+  const handleSignIn = (user: UserAccount) => {
+    setCurrentUser(user);
+    try {
+      localStorage.setItem('placemate_ai_user', JSON.stringify(user));
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
+    showToast(`Welcome to PlaceMate AI, ${user.name}!`);
+  };
+
+  const handleSignOut = () => {
+    setCurrentUser(null);
+    try {
+      localStorage.removeItem('placemate_ai_user');
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
+    showToast('Signed out successfully.');
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-white relative overflow-x-hidden">
-      {/* Ambient background glows */}
-      <div className="fixed top-0 left-1/4 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="fixed bottom-10 right-1/4 w-96 h-96 bg-blue-600/5 rounded-full blur-3xl pointer-events-none -z-10" />
-
-      {/* Top Navigation */}
+    <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600/30 selection:text-cyan-200 relative overflow-x-hidden">
+      {/* Sticky Navigation Bar */}
       <Navbar
         activeView={activeView}
-        onToggleView={(view) => setActiveView(view)}
-        favouriteCompany={profile.favouriteCompany?.name}
-        hasAnalysis={!!analysis}
-        onReset={handleReset}
+        onSelectView={(v) => {
+          setActiveView(v);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        currentUser={currentUser}
+        onOpenSignIn={() => setIsSignInOpen(true)}
+        onSignOut={handleSignOut}
+        gamification={gamification}
+        onOpenAssessment={() => {
+          setActiveView('assessment');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
-      {/* Main Content Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Error Alert if any */}
-        <AnimatePresence>
-          {errorMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mb-6 p-4 rounded-2xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center justify-between backdrop-blur-md shadow-lg"
-            >
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-              <button
-                onClick={() => setErrorMessage(null)}
-                className="text-rose-400 hover:text-rose-100 font-bold px-2 cursor-pointer"
-              >
-                ×
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* VIEW 1: STUDENT INPUT FORM */}
-        {activeView === 'form' && (
-          <motion.div
-            key="form-view"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.3 }}
-            className="space-y-6"
-          >
-            {/* Hero Intro Banner */}
-            <div className="relative rounded-3xl p-6 sm:p-8 overflow-hidden bg-[#0F172A]/70 border border-slate-800 shadow-2xl backdrop-blur-md">
-              <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="relative z-10 max-w-3xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold mb-3 shadow-[0_0_8px_rgba(34,211,238,0.15)]">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>B.Tech Placement & Career Roadmap Engine</span>
-                </div>
-                <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mb-3">
-                  Land Your Dream Offer at Your{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500">
-                    Favourite Company
-                  </span>
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Provide your B.Tech profile, skills, education, career goals, and strengths/weaknesses. We’ll generate your company-specific job readiness assessment, skill gap matrix, milestone roadmap, and personalized learning recommendations with your motivating duck companion!
-                </p>
-              </div>
+      {/* Main Content Area */}
+      <main className="flex-1 relative z-10">
+        {/* If on Dashboard, show Hero Section on top, followed by the Personalized Student Dashboard, Motivation Journey, and Success Stories */}
+        {activeView === 'dashboard' && (
+          <div>
+            <HeroSection
+              onStartDiagnostic={() => {
+                setActiveView('assessment');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onStartPreparing={() => {
+                setActiveView('practice');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onExploreFeatures={(view) => {
+                setActiveView(view as any);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+            <div id="student-dashboard-section" className="border-t border-white/[0.08] pt-4">
+              <DashboardView
+                currentUser={currentUser}
+                gamification={gamification}
+                onNavigate={(v) => {
+                  setActiveView(v);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onGainXP={handleGainXP}
+              />
             </div>
 
-            {/* Profile Input Form Component */}
-            <StudentProfileForm
-              initialProfile={profile}
-              onSubmit={(updatedProfile) => handleAnalyzeProfile(updatedProfile, true)}
-              isLoading={isLoading}
-            />
-          </motion.div>
+            {/* Motivational Placement Journey Steps */}
+            <div className="border-t border-white/[0.08] pt-4">
+              <MotivationalSection
+                onStartAction={(v) => {
+                  setActiveView(v);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </div>
+
+            {/* Student Success Stories & Campus Placed Offers */}
+            <div className="border-t border-white/[0.08] pt-4 pb-8">
+              <SuccessStoriesSection />
+            </div>
+          </div>
         )}
 
-        {/* VIEW 2: PLACEMENT ANALYSIS & ROADMAP DASHBOARD */}
-        {activeView === 'analysis' && analysis && (
-          <motion.div
-            key="analysis-view"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.3 }}
-            className="space-y-8"
-          >
-            {/* Top Company Dream Banner */}
-            <div className="relative rounded-3xl p-6 sm:p-7 overflow-hidden bg-[#0F172A]/70 border border-slate-800 shadow-2xl backdrop-blur-md">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-white flex items-center justify-center font-black text-2xl shadow-lg shadow-cyan-500/25 shrink-0">
-                    {analysis.favouriteCompany.charAt(0)}
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-mono shadow-[0_0_8px_rgba(34,211,238,0.2)]">
-                        TARGET PLACEMENT
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {analysis.companyOverview?.expectedDifficulty} Difficulty
-                      </span>
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-black text-white">
-                      {analysis.favouriteCompany}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                      {analysis.companyOverview?.hiringProfile}
-                    </p>
-                  </div>
-                </div>
+        {/* Practice View: Sub-Tabs for Coding Practice & Aptitude Quizzes */}
+        {activeView === 'practice' && (
+          <div className="space-y-4">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+              <div className="flex items-center gap-2 bg-[#0E1626] p-1.5 rounded-2xl border border-white/10 w-fit">
+                <button
+                  id="practice-coding-tab-btn"
+                  onClick={() => {
+                    soundManager.playClick();
+                    setPracticeSubTab('coding');
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                    practiceSubTab === 'coding'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Code2 className="w-4 h-4 text-cyan-300" />
+                  <span>Coding & DSA Practice</span>
+                </button>
 
-                {/* Target Role & Rounds Quick Bar */}
-                <div className="flex flex-wrap lg:flex-col items-start lg:items-end gap-2 text-xs bg-[#020617]/80 p-4 rounded-2xl border border-slate-800 shadow-inner">
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-400">Target Role:</span>
-                    <span className="font-bold text-cyan-300">{analysis.targetRole}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-400">CGPA Benchmark:</span>
-                    <span className="font-semibold text-slate-200">
-                      {analysis.companyOverview?.cgpaCutoff}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setActiveView('form')}
-                    className="mt-1 text-xs text-cyan-400 hover:text-cyan-300 underline font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    Change Favourite Company →
-                  </button>
-                </div>
+                <button
+                  id="practice-aptitude-tab-btn"
+                  onClick={() => {
+                    soundManager.playClick();
+                    setPracticeSubTab('aptitude');
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                    practiceSubTab === 'aptitude'
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Target className="w-4 h-4 text-purple-300" />
+                  <span>Aptitude & Speed Reasoning</span>
+                </button>
               </div>
             </div>
 
-            {/* Main Split Row: Job Readiness on Left, Emoting Motivating Duck on Right */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Job Readiness Card (8 cols) */}
-              <div className="lg:col-span-8 space-y-6">
-                <JobReadinessCard
-                  jobReadiness={analysis.jobReadiness}
-                  favouriteCompany={analysis.favouriteCompany}
-                  targetRole={analysis.targetRole}
-                />
-              </div>
+            {practiceSubTab === 'coding' ? (
+              <CodingPracticeView onGainXP={handleGainXP} />
+            ) : (
+              <AptitudeQuizView onGainXP={handleGainXP} />
+            )}
+          </div>
+        )}
 
-              {/* Emoting Motivating Duck Companion (4 cols - positioned on the side of job readiness as requested) */}
-              <div className="lg:col-span-4 sticky top-20">
-                <MotivatingDuck
-                  duckData={analysis.duckMotivation}
-                  meetsRequirements={analysis.jobReadiness.meetsRequirements}
-                  readinessScore={analysis.jobReadiness.overallScore}
-                  favouriteCompany={analysis.favouriteCompany}
-                  studentName={profile.fullName}
-                />
-              </div>
-            </div>
+        {/* Mock Interview View */}
+        {activeView === 'interview' && (
+          <MockInterviewView onGainXP={handleGainXP} />
+        )}
 
-            {/* Skill Gap Analysis Section */}
-            <SkillGapCard
-              skillGap={analysis.skillGap}
-              favouriteCompany={analysis.favouriteCompany}
-            />
+        {/* Resume Analyzer View */}
+        {activeView === 'resume' && (
+          <ResumeAnalyzerView onGainXP={handleGainXP} />
+        )}
 
-            {/* Personalized Career Path Roadmap */}
-            <CareerPathRoadmap
-              roadmap={analysis.careerPathRoadmap}
-              favouriteCompany={analysis.favouriteCompany}
-              targetRole={analysis.targetRole}
-              onMilestoneToggle={handleMilestoneToggle}
-            />
+        {/* Companies Preparation View */}
+        {activeView === 'companies' && (
+          <CompanyPrepView
+            onPracticeProblem={(probTitle) => {
+              setActiveView('practice');
+              setPracticeSubTab('coding');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
 
-            {/* Learning Recommendations Section */}
-            <LearningRecommendations
-              recommendations={analysis.learningRecommendations}
-              favouriteCompany={analysis.favouriteCompany}
-            />
+        {/* Roadmap View */}
+        {activeView === 'roadmap' && (
+          <RoadmapView onGainXP={handleGainXP} />
+        )}
 
-            {/* Student Profile & Strengths/Weaknesses Summary */}
-            <ProfileSummaryCard
-              profile={profile}
-              onEdit={() => setActiveView('form')}
-            />
-          </motion.div>
+        {/* Leaderboard View */}
+        {activeView === 'leaderboard' && (
+          <LeaderboardView
+            gamification={gamification}
+            studentName={currentUser?.name}
+          />
+        )}
+
+        {/* Skill Assessment View */}
+        {activeView === 'assessment' && (
+          <SkillAssessmentView
+            onGainXP={handleGainXP}
+            onNavigateToTopic={(topic) => {
+              setActiveView('practice');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-[#020617] py-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-cyan-400 font-bold">AI PLACEMENT BUDDY</span>
-            <span>•</span>
-            <span>B.Tech Campus Placement & Career Preparation</span>
-          </div>
-          <div className="text-slate-400">
-            Powered by Gemini AI • Always believe in the power of consistency 🦆💪
-          </div>
+      {/* Global Floating AI Placement Chatbot */}
+      <FloatingAIChat />
+
+      {/* Sign In & Registration Modal */}
+      <SignInModal
+        isOpen={isSignInOpen}
+        onClose={() => setIsSignInOpen(false)}
+        onSignIn={handleSignIn}
+      />
+
+      {/* Global Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 left-6 z-50 p-4 rounded-2xl bg-[#0E1626]/95 border border-cyan-500/40 text-xs sm:text-sm font-semibold text-cyan-200 shadow-2xl shadow-cyan-950/80 flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-3 duration-200">
+          <Sparkles className="w-4 h-4 text-cyan-400" />
+          <span>{toastMessage}</span>
         </div>
+      )}
+
+      {/* Sleek Footer */}
+      <footer className="mt-20 border-t border-white/[0.08] bg-[#070B12] py-8 px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 space-y-2">
+        <div className="flex items-center justify-center gap-2 font-display font-bold text-slate-300">
+          <span className="w-2 h-2 rounded-full bg-cyan-400" />
+          <span>PlaceMate AI</span>
+          <span>—</span>
+          <span className="text-slate-400 font-normal">
+            Your AI Placement Companion for College Students
+          </span>
+        </div>
+        <p className="text-[11px] text-slate-500">
+          Crafted for engineering students preparing for Tier-1, FAANG, and campus placement drives.
+        </p>
       </footer>
     </div>
   );

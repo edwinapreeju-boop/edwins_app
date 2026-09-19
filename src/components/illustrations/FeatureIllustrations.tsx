@@ -181,7 +181,7 @@ export const CodingIllustration: React.FC<IllustrationProps> = ({ className = 'w
         <circle cx="70" cy="56" r="4.5" fill="#EF4444" />
         <circle cx="84" cy="56" r="4.5" fill="#F59E0B" />
         <circle cx="98" cy="56" r="4.5" fill="#10B981" />
-        <text x="200" y="60" textAnchor="middle" fill="#94A3B8" fontSize="9" fontFamily="monospace">solution.py — PlaceMate IDE</text>
+        <text x="200" y="60" textAnchor="middle" fill="#94A3B8" fontSize="9" fontFamily="monospace">solution.py — Placement Buddy IDE</text>
 
         {/* Code Syntax Lines */}
         <rect x="75" y="88" width="80" height="6" rx="3" fill="#38BDF8" />
@@ -689,7 +689,7 @@ export const SuccessCelebrationIllustration: React.FC<IllustrationProps> = ({ cl
 
 /**
  * Clean Vector Empty State Illustration:
- * Friendly PlaceMate mascot student ready to help the student begin.
+ * Friendly Placement Buddy mascot student ready to help the student begin.
  */
 export const EmptyStateIllustration: React.FC<IllustrationProps> = ({ className = 'w-48 h-auto' }) => {
   return (

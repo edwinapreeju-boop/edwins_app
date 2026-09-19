@@ -144,7 +144,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({ isOpen, onClose, onSig
               <Sparkles className="w-3.5 h-3.5" />
               <span>Campus Placement Portal</span>
             </div>
-            <h3 className="text-xl font-display font-black text-white">PlaceMate AI Account</h3>
+            <h3 className="text-xl font-display font-black text-white">AI Placement Buddy Account</h3>
             <p className="text-xs text-slate-400 mt-0.5">
               Sync your diagnostic roadmap, daily missions & interview progress
             </p>
@@ -322,7 +322,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({ isOpen, onClose, onSig
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{activeTab === 'signin' ? 'Sign In to PlaceMate AI' : 'Complete Registration'}</span>
+                  <span>{activeTab === 'signin' ? 'Sign In to AI Placement Buddy' : 'Complete Registration'}</span>
                 </>
               )}
             </button>

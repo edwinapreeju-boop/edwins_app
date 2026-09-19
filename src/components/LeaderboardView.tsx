@@ -77,12 +77,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             <h3 className="font-bold text-lg text-white">Placement Achievement Badges</h3>
           </div>
           <span className="text-xs text-slate-400">
-            {gamification.badges.filter((b) => b.unlocked).length} of {gamification.badges.length} Unlocked
+            {(gamification?.badges || []).filter((b) => b.unlocked).length} of {(gamification?.badges || []).length} Unlocked
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-          {gamification.badges.map((badge) => (
+          {(gamification?.badges || []).map((badge) => (
             <div
               key={badge.id}
               className={`p-5 rounded-2xl border transition-all text-center flex flex-col items-center justify-between space-y-3 ${

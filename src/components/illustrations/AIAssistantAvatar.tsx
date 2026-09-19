@@ -2,7 +2,7 @@ import React from 'react';
 
 interface AIAssistantAvatarProps {
   state?: 'idle' | 'thinking' | 'speaking';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }
 
@@ -12,99 +12,119 @@ export const AIAssistantAvatar: React.FC<AIAssistantAvatarProps> = ({
   className = '',
 }) => {
   const sizeMap = {
+    xs: 'w-7 h-7',
     sm: 'w-10 h-10',
     md: 'w-14 h-14',
     lg: 'w-20 h-20',
+    xl: 'w-28 h-28',
   };
 
   return (
-    <div className={`relative inline-flex items-center justify-center ${sizeMap[size]} ${className}`}>
-      {/* Dynamic Aura Glow based on AI state */}
+    <div className={`relative inline-flex items-center justify-center ${sizeMap[size]} ${className} select-none`}>
+      {/* Dynamic Warm Aura Glow based on AI state */}
       <div
         className={`absolute inset-0 rounded-full transition-all duration-500 blur-md ${
           state === 'thinking'
-            ? 'bg-gradient-to-r from-cyan-400 to-purple-500 opacity-80 animate-spin'
+            ? 'bg-gradient-to-r from-[#FF5A5F] via-[#FF9F43] to-[#8B5CF6] opacity-75 animate-spin'
             : state === 'speaking'
-            ? 'bg-gradient-to-r from-pink-500 to-indigo-500 opacity-75 animate-pulse'
-            : 'bg-gradient-to-r from-blue-500 to-purple-600 opacity-40'
+            ? 'bg-gradient-to-r from-[#FF6FB5] to-[#FF5A5F] opacity-70 animate-pulse'
+            : 'bg-gradient-to-r from-[#FF5A5F] to-[#FF9F43] opacity-35'
         }`}
       />
 
-      {/* SVG Avatar */}
+      {/* SVG AI Placement Buddy Robot Illustration */}
       <svg
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full relative z-10 filter drop-shadow-md"
+        className="w-full h-full relative z-10 filter drop-shadow-sm"
       >
         <defs>
-          <linearGradient id="ai-body-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#1E1B4B" />
-            <stop offset="100%" stopColor="#0B0F19" />
+          <linearGradient id="buddy-body-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#FFF1F2" />
           </linearGradient>
-          <linearGradient id="ai-face-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="50%" stopColor="#818CF8" />
-            <stop offset="100%" stopColor="#C084FC" />
+          <linearGradient id="buddy-visor-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#1E1B4B" />
+            <stop offset="100%" stopColor="#0F172A" />
+          </linearGradient>
+          <linearGradient id="buddy-cap-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FF5A5F" />
+            <stop offset="50%" stopColor="#FF9F43" />
+            <stop offset="100%" stopColor="#8B5CF6" />
+          </linearGradient>
+          <linearGradient id="buddy-eye-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FF5A5F" />
+            <stop offset="100%" stopColor="#FF9F43" />
           </linearGradient>
         </defs>
 
-        {/* Outer Protective Pod / Shell */}
-        <circle cx="32" cy="32" r="30" fill="url(#ai-body-grad)" stroke="#6366F1" strokeWidth="2.5" />
-
-        {/* Floating Top Antenna / Neural Node */}
-        <line x1="32" y1="12" x2="32" y2="4" stroke="#818CF8" strokeWidth="2.5" strokeLinecap="round" />
-        <circle
-          cx="32"
-          cy="3"
-          r="3"
-          fill={state === 'thinking' ? '#38BDF8' : '#F472B6'}
-          className={state === 'thinking' ? 'animate-ping' : ''}
-        />
-
-        {/* Face Screen Visor */}
+        {/* Outer Cute Robot Capsule Body */}
         <rect
-          x="12"
-          y="18"
-          width="40"
-          height="28"
-          rx="12"
-          fill="#050B14"
-          stroke={state === 'thinking' ? '#38BDF8' : '#A855F7'}
-          strokeWidth="2"
+          x="8"
+          y="16"
+          width="48"
+          height="42"
+          rx="21"
+          fill="url(#buddy-body-grad)"
+          stroke="#FF5A5F"
+          strokeWidth="2.5"
         />
 
-        {/* Eyes / Visor Display */}
+        {/* Little Robot Ears / Headphone Puffs */}
+        <rect x="4" y="29" width="4" height="12" rx="2" fill="#8B5CF6" />
+        <rect x="56" y="29" width="4" height="12" rx="2" fill="#8B5CF6" />
+
+        {/* Graduation Cap / Academic Rocket Topper */}
+        <polygon points="32,4 16,11 32,17 48,11" fill="url(#buddy-cap-grad)" stroke="#FFFFFF" strokeWidth="1.2" />
+        <polygon points="32,15 24,18 24,20 32,22 40,20 40,18" fill="#8B5CF6" />
+        {/* Tassel */}
+        <circle cx="32" cy="10" r="1.5" fill="#FFD166" />
+        <line x1="32" y1="10" x2="44" y2="16" stroke="#FFD166" strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx="44" cy="16" r="1.5" fill="#FFD166" />
+
+        {/* Dark Visor Screen */}
+        <rect
+          x="14"
+          y="23"
+          width="36"
+          height="24"
+          rx="10"
+          fill="url(#buddy-visor-grad)"
+          stroke="#FF9F43"
+          strokeWidth="1.5"
+        />
+
+        {/* Dynamic Expressions */}
         {state === 'thinking' ? (
-          /* Thinking: Concentric scanning radar wave */
+          /* Thinking: Scanning Coral/Orange/Purple orbs */
           <g>
-            <circle cx="24" cy="32" r="4" fill="#38BDF8" className="animate-pulse" />
-            <circle cx="32" cy="32" r="4" fill="#818CF8" className="animate-pulse" style={{ animationDelay: '0.2s' }} />
-            <circle cx="40" cy="32" r="4" fill="#C084FC" className="animate-pulse" style={{ animationDelay: '0.4s' }} />
+            <circle cx="23" cy="35" r="3.5" fill="#FF5A5F" className="animate-pulse" />
+            <circle cx="32" cy="35" r="3.5" fill="#FF9F43" className="animate-pulse" style={{ animationDelay: '0.2s' }} />
+            <circle cx="41" cy="35" r="3.5" fill="#8B5CF6" className="animate-pulse" style={{ animationDelay: '0.4s' }} />
           </g>
         ) : state === 'speaking' ? (
-          /* Speaking: Happy anime-style curved arch eyes & audio mouth */
+          /* Speaking: Cheerful happy curve eyes & talking mouth */
           <g>
-            <path d="M 20 30 Q 24 26 28 30" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-            <path d="M 36 30 Q 40 26 44 30" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-            {/* Animated sound line mouth */}
-            <path d="M 28 38 Q 32 42 36 38" stroke="#F472B6" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+            <path d="M 21 34 Q 25 30 29 34" stroke="#FF5A5F" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+            <path d="M 35 34 Q 39 30 43 34" stroke="#FF5A5F" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+            <path d="M 28 41 Q 32 45 36 41" stroke="#FFD166" strokeWidth="2.5" strokeLinecap="round" fill="none" />
           </g>
         ) : (
-          /* Idle: Friendly glowing bright blue expressive eyes with cute shine */
+          /* Idle: Big energetic sparkling coral/orange eyes */
           <g>
-            <ellipse cx="24" cy="31" rx="4" ry="5.5" fill="#38BDF8" />
-            <circle cx="25.5" cy="29.5" r="1.5" fill="#FFFFFF" />
-            <ellipse cx="40" cy="31" rx="4" ry="5.5" fill="#38BDF8" />
-            <circle cx="41.5" cy="29.5" r="1.5" fill="#FFFFFF" />
-            {/* Friendly smile */}
-            <path d="M 29 38 Q 32 41 35 38" stroke="#A78BFA" strokeWidth="2" strokeLinecap="round" fill="none" />
+            <ellipse cx="24" cy="34" rx="4" ry="5.5" fill="url(#buddy-eye-grad)" />
+            <circle cx="25.5" cy="32.5" r="1.6" fill="#FFFFFF" />
+            <ellipse cx="40" cy="34" rx="4" ry="5.5" fill="url(#buddy-eye-grad)" />
+            <circle cx="41.5" cy="32.5" r="1.6" fill="#FFFFFF" />
+            {/* Cute smile */}
+            <path d="M 29 41 Q 32 44 35 41" stroke="#FFD166" strokeWidth="2" strokeLinecap="round" fill="none" />
           </g>
         )}
 
-        {/* Side Cheeks Rosy Glow */}
-        <circle cx="16" cy="34" r="2.5" fill="#F472B6" fillOpacity="0.4" />
-        <circle cx="48" cy="34" r="2.5" fill="#F472B6" fillOpacity="0.4" />
+        {/* Rosy Blush on Cheeks */}
+        <circle cx="17" cy="38" r="2.5" fill="#FF6FB5" fillOpacity="0.8" />
+        <circle cx="47" cy="38" r="2.5" fill="#FF6FB5" fillOpacity="0.8" />
       </svg>
     </div>
   );

@@ -205,16 +205,135 @@ export interface PlacementAnalysis {
   duckMotivation: DuckMotivation;
 }
 
-// PlaceMate AI Platform Types
+// AI Placement Buddy Platform Types
 export type NavView =
-  | 'dashboard'
+  | 'home'
+  | 'jobs'
+  | 'preparation'
   | 'practice'
-  | 'interview'
+  | 'applications'
   | 'resume'
+  | 'profile'
+  | 'dashboard'
+  | 'interview'
   | 'companies'
   | 'roadmap'
   | 'assessment'
   | 'leaderboard';
+
+export interface JobOpportunity {
+  id: string;
+  company: string;
+  title: string;
+  location: string;
+  workType: 'Remote' | 'Hybrid' | 'On-site';
+  salaryRange: string;
+  requiredSkills: string[];
+  matchScore: number;
+  matchExplanation: string;
+  deadline: string;
+  isSaved?: boolean;
+  isFavouriteCompany?: boolean;
+  sourceUrl?: string;
+  sourceName?: string;
+  tier?: string;
+  logoBg?: string;
+}
+
+export type ApplicationStatus =
+  | 'Saved'
+  | 'Interested'
+  | 'Ready to Apply'
+  | 'Applied'
+  | 'Interview'
+  | 'Offer'
+  | 'Closed';
+
+export interface JobApplication {
+  id: string;
+  jobId?: string;
+  company: string;
+  companyName?: string;
+  role: string;
+  roleTitle?: string;
+  date: string;
+  appliedDate?: string;
+  status: ApplicationStatus;
+  resumeVersion: string;
+  resumeVersionUsed?: string;
+  notes: string;
+  nextAction: string;
+  deadline?: string;
+  matchScore?: number;
+  matchPercentage?: number;
+  salaryPackage?: string;
+}
+
+export interface ProactiveAIAction {
+  id: string;
+  type:
+    | 'JOB_MATCH_FOUND'
+    | 'SKILL_DECAY_DETECTED'
+    | 'APPLICATION_DEADLINE_NEAR'
+    | 'INTERVIEW_SCHEDULED'
+    | 'RESUME_RECOMMENDED'
+    | 'DAILY_PRACTICE'
+    | 'FAVOURITE_COMPANY_JOB';
+  actionType?: 'send_resume' | 'review_resume' | 'practice_topic' | 'interview_prep' | 'apply_job' | string;
+  companyName?: string;
+  title: string;
+  subtitle: string;
+  priority: 'high' | 'medium' | 'low';
+  category: 'jobs' | 'practice' | 'resume' | 'applications' | 'calendar';
+  actionLabel: string;
+  targetView: NavView;
+  targetSubTab?: string;
+  timestamp: string;
+  completed?: boolean;
+}
+
+export interface SkillRetentionItem {
+  skill: string;
+  retentionPercentage: number;
+  lastPracticedDaysAgo: number;
+  status: 'Solid' | 'Needs Revision' | 'Decaying';
+  recommendedPractice: string;
+}
+
+export interface InterviewPrepPlan {
+  id: string;
+  companyName: string;
+  roleTitle: string;
+  generatedDate: string;
+  dailyPlan: Array<{
+    day: number;
+    title: string;
+    topics: string[];
+    completed?: boolean;
+  }>;
+}
+
+export interface AgentPreferences {
+  proactiveRecommendations: boolean;
+  dailyPracticeReminders: boolean;
+  jobAlerts: boolean;
+  favouriteCompanyMonitoring: boolean;
+  resumeRecommendations: boolean;
+  calendarSuggestions: boolean;
+  lastAgentCheck: string;
+  nextScheduledCheck: string;
+  status: 'ACTIVE' | 'PAUSED';
+}
+
+export interface SendResumeDraft {
+  recipientCompany: string;
+  jobTitle: string;
+  resumeVersion: string;
+  coverMessage: string;
+  applicantEmail: string;
+  applicantName: string;
+  portalUrl?: string;
+}
 
 export interface BadgeItem {
   id: string;

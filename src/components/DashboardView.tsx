@@ -69,7 +69,7 @@ const MOTIVATIONAL_MESSAGES: MotivationalMessage[] = [
   {
     quote: "Every expert coder was once a beginner who refused to give up.",
     subtext: "Debug with curiosity. Each solved bug brings you closer to your dream role.",
-    author: "PlaceMate AI Mentor",
+    author: "AI Placement Buddy Mentor",
     avatarVariant: "alex",
     tag: "Resilience",
   },
@@ -1451,7 +1451,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="p-3 rounded-2xl bg-[#070B12] border border-white/5 text-left text-xs space-y-1">
               <div className="text-slate-400 font-semibold uppercase text-[10px]">Campus Recruiter Perk:</div>
               <p className="text-slate-200 font-medium">
-                Unlocks verified candidate badge on PlaceMate AI campus rankings.
+                Unlocks verified candidate badge on AI Placement Buddy campus rankings.
               </p>
             </div>
 

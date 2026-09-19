@@ -45,7 +45,7 @@ const SUCCESS_STORIES: StudentStory[] = [
     progressPercent: 96,
     quote: 'From struggling with graphs and dynamic programming to clearing Google with flying colors!',
     journey:
-      'Diagnosed algorithmic blind spots using PlaceMate AI, mastered Kahn’s topological sort, and boosted ATS score to 96%.',
+      'Diagnosed algorithmic blind spots using AI Placement Buddy, mastered Kahn’s topological sort, and boosted ATS score to 96%.',
     stats: {
       dsaSolved: 142,
       mockScore: '94/100',
@@ -83,7 +83,7 @@ const SUCCESS_STORIES: StudentStory[] = [
     progressPercent: 95,
     quote: 'Every day started with Today’s Mission. That consistency changed everything for me.',
     journey:
-      'Kept a 30-day streak on PlaceMate AI. Solving 2 problems and 1 speed drill each morning gave me the competitive edge.',
+      'Kept a 30-day streak on AI Placement Buddy. Solving 2 problems and 1 speed drill each morning gave me the competitive edge.',
     stats: {
       dsaSolved: 165,
       mockScore: '95/100',
@@ -100,7 +100,7 @@ const SUCCESS_STORIES: StudentStory[] = [
     companyColor: 'from-blue-600 to-indigo-500',
     college: 'DTU Delhi • Software Engg',
     progressPercent: 94,
-    quote: 'PlaceMate AI turned my college projects into senior-level recruiter magnets.',
+    quote: 'AI Placement Buddy turned my college projects into senior-level recruiter magnets.',
     journey:
       'The resume analyzer showed that my bullet points lacked quantified metrics. Re-framing project impacts helped me crack Atlassian!',
     stats: {

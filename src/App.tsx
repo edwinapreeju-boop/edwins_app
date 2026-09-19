@@ -1,32 +1,95 @@
 import React, { useState, useEffect } from 'react';
-import { NavView, UserAccount, GamificationState } from './types';
+import {
+  NavView,
+  UserAccount,
+  GamificationState,
+  JobOpportunity,
+  JobApplication,
+  ProactiveAIAction,
+  SkillRetentionItem,
+  AgentPreferences,
+  SendResumeDraft,
+} from './types';
+import {
+  INITIAL_GAMIFICATION,
+} from './data/placemateData';
+import {
+  INITIAL_JOBS,
+  INITIAL_APPLICATIONS,
+  INITIAL_AGENT_ACTIONS,
+  INITIAL_SKILL_RETENTION,
+  INITIAL_AGENT_PREFERENCES,
+} from './data/agentData';
 import { Navbar } from './components/Navbar';
-import { HeroSection } from './components/HeroSection';
-import { DashboardView } from './components/DashboardView';
-import { CodingPracticeView } from './components/CodingPracticeView';
-import { AptitudeQuizView } from './components/AptitudeQuizView';
-import { MockInterviewView } from './components/MockInterviewView';
+import { Footer } from './components/Footer';
+import { HomeView } from './components/HomeView';
+import { JobsView } from './components/JobsView';
+import { PreparationView } from './components/PreparationView';
+import { ApplicationsView } from './components/ApplicationsView';
 import { ResumeAnalyzerView } from './components/ResumeAnalyzerView';
-import { CompanyPrepView } from './components/CompanyPrepView';
-import { RoadmapView } from './components/RoadmapView';
-import { SkillAssessmentView } from './components/SkillAssessmentView';
-import { LeaderboardView } from './components/LeaderboardView';
+import { ProfileView } from './components/ProfileView';
+import { SendResumeModal } from './components/SendResumeModal';
 import { FloatingAIChat } from './components/FloatingAIChat';
 import { SignInModal } from './components/SignInModal';
-import { MotivationalSection } from './components/MotivationalSection';
-import { SuccessStoriesSection } from './components/SuccessStoriesSection';
-import { INITIAL_GAMIFICATION } from './data/placemateData';
+import { OnboardingModal, OnboardingData } from './components/OnboardingModal';
 import { soundManager } from './utils/audio';
-import { Code2, Target, Sparkles, CheckCircle2, ChevronRight } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { Sparkles } from 'lucide-react';
 
 export default function App() {
-  const [activeView, setActiveView] = useState<NavView>('dashboard');
-  const [practiceSubTab, setPracticeSubTab] = useState<'coding' | 'aptitude'>('coding');
+  const [activeView, setActiveView] = useState<NavView>('home');
+  const [prepInitialTab, setPrepInitialTab] = useState<string>('coding');
+
+  // Autonomous Agent States
+  const [jobs, setJobs] = useState<JobOpportunity[]>(() => {
+    try {
+      const saved = localStorage.getItem('placement_buddy_jobs');
+      return saved ? JSON.parse(saved) : INITIAL_JOBS;
+    } catch {
+      return INITIAL_JOBS;
+    }
+  });
+
+  const [applications, setApplications] = useState<JobApplication[]>(() => {
+    try {
+      const saved = localStorage.getItem('placement_buddy_apps');
+      return saved ? JSON.parse(saved) : INITIAL_APPLICATIONS;
+    } catch {
+      return INITIAL_APPLICATIONS;
+    }
+  });
+
+  const [agentActions, setAgentActions] = useState<ProactiveAIAction[]>(() => {
+    try {
+      const saved = localStorage.getItem('placement_buddy_actions');
+      return saved ? JSON.parse(saved) : INITIAL_AGENT_ACTIONS;
+    } catch {
+      return INITIAL_AGENT_ACTIONS;
+    }
+  });
+
+  const [retentionItems, setRetentionItems] = useState<SkillRetentionItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('placement_buddy_retention');
+      return saved ? JSON.parse(saved) : INITIAL_SKILL_RETENTION;
+    } catch {
+      return INITIAL_SKILL_RETENTION;
+    }
+  });
+
+  const [agentPreferences, setAgentPreferences] = useState<AgentPreferences>(() => {
+    try {
+      const saved = localStorage.getItem('placement_buddy_prefs');
+      return saved ? JSON.parse(saved) : INITIAL_AGENT_PREFERENCES;
+    } catch {
+      return INITIAL_AGENT_PREFERENCES;
+    }
+  });
 
   // Gamification state
   const [gamification, setGamification] = useState<GamificationState>(() => {
     try {
-      const saved = localStorage.getItem('placemate_ai_gamification');
+      const saved = localStorage.getItem('placement_buddy_gamification');
       return saved ? JSON.parse(saved) : INITIAL_GAMIFICATION;
     } catch {
       return INITIAL_GAMIFICATION;
@@ -36,11 +99,11 @@ export default function App() {
   // User Authentication State
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
     try {
-      const saved = localStorage.getItem('placemate_ai_user');
+      const saved = localStorage.getItem('placement_buddy_user');
       return saved
         ? JSON.parse(saved)
         : {
-            id: 'demo-user-1',
+            id: 'student-alex',
             name: 'Alex Chen',
             email: 'alex.chen@nitk.edu.in',
             avatarUrl: '',
@@ -54,6 +117,20 @@ export default function App() {
     }
   });
 
+  // Simple Onboarding Flow State
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+
+  useEffect(() => {
+    const hasOnboarded = localStorage.getItem('placement_buddy_onboarded');
+    if (!hasOnboarded) {
+      // First time user: open short onboarding setup
+      const timer = setTimeout(() => setIsOnboardingOpen(true), 600);
+      return () => clearTimeout(timer);
+    }
+  }, []);
+
+  // Human-in-the-Loop Send Resume Modal state
+  const [activeSendDraft, setActiveSendDraft] = useState<SendResumeDraft | null>(null);
   const [isSignInOpen, setIsSignInOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -70,10 +147,15 @@ export default function App() {
       const updated = {
         ...prev,
         xp: newXP,
-        level: newXP > 3000 ? 'Level 5 (Elite Placer)' : newXP > 2500 ? 'Level 4 (FAANG Ready)' : 'Level 3 (Senior Candidate)',
+        level:
+          newXP > 3000
+            ? 'Level 5 (Elite Placer)'
+            : newXP > 2500
+            ? 'Level 4 (FAANG Ready)'
+            : 'Level 3 (Senior Candidate)',
       };
       try {
-        localStorage.setItem('placemate_ai_gamification', JSON.stringify(updated));
+        localStorage.setItem('placement_buddy_gamification', JSON.stringify(updated));
       } catch (e) {
         console.warn('Gamification save error', e);
       }
@@ -83,190 +165,240 @@ export default function App() {
     showToast(`+${amount} XP: ${reason}`);
   };
 
+  const handleToggleSaveJob = (jobId: string) => {
+    soundManager.playClick();
+    setJobs((prev) =>
+      prev.map((j) => (j.id === jobId ? { ...j, isSaved: !j.isSaved } : j))
+    );
+  };
+
+  const handleUpdateApplicationStatus = (
+    appId: string,
+    newStatus: JobApplication['status']
+  ) => {
+    soundManager.playClick();
+    setApplications((prev) =>
+      prev.map((a) => (a.id === appId ? { ...a, status: newStatus } : a))
+    );
+    showToast(`Application status updated to "${newStatus}"`);
+  };
+
+  const handleExecuteAction = (action: ProactiveAIAction) => {
+    soundManager.playClick();
+    if (action.actionType === 'send_resume') {
+      // Human-in-the-loop approval: open the SendResumeModal
+      setActiveSendDraft({
+        recipientCompany: action.companyName || 'Google',
+        jobTitle: 'Software Development Engineer (SDE-1)',
+        resumeVersion: 'Resume_SoftwareDeveloper.pdf',
+        coverMessage:
+          'Dear Campus Recruiting Team, I am writing to express my strong interest in the SDE-1 opportunity. As a CS student with a 94% ATS-matched curriculum and rigorous algorithmic training, I look forward to contributing.',
+        applicantEmail: currentUser?.email || 'alex.chen@nitk.edu.in',
+        applicantName: currentUser?.name || 'Alex Chen',
+        portalUrl: 'https://careers.google.com/students',
+      });
+    } else if (action.actionType === 'review_resume') {
+      setActiveView('resume');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action.actionType === 'practice_topic') {
+      setPrepInitialTab('retention');
+      setActiveView('preparation');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action.actionType === 'interview_prep') {
+      setPrepInitialTab('prep-plan');
+      setActiveView('preparation');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action.actionType === 'apply_job') {
+      setActiveView('jobs');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleDismissAction = (actionId: string) => {
+    soundManager.playClick();
+    setAgentActions((prev) => prev.filter((a) => a.id !== actionId));
+    showToast('Proactive recommendation dismissed.');
+  };
+
+  const handleInitiateSendResumeFromJob = (draft: SendResumeDraft) => {
+    soundManager.playClick();
+    setActiveSendDraft(draft);
+  };
+
+  const handleConfirmSendResume = (draft: SendResumeDraft) => {
+    soundManager.playSuccess();
+    confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
+    setActiveSendDraft(null);
+
+    // Create or update in Applications pipeline
+    const newApp: JobApplication = {
+      id: `app-${Date.now()}`,
+      jobId: 'job-custom',
+      company: draft.recipientCompany,
+      companyName: draft.recipientCompany,
+      role: draft.jobTitle,
+      roleTitle: draft.jobTitle,
+      date: 'Just now',
+      appliedDate: 'Just now',
+      status: 'Applied',
+      resumeVersion: draft.resumeVersion,
+      resumeVersionUsed: draft.resumeVersion,
+      nextAction: 'Awaiting recruiter response',
+      deadline: 'Rolling Review',
+      matchScore: 94,
+      matchPercentage: 94,
+      notes: `Sent application with ${draft.resumeVersion}`,
+    };
+
+    setApplications((prev) => [newApp, ...prev]);
+    handleGainXP(100, `Application Submitted: ${draft.recipientCompany}`);
+    showToast(`Application for ${draft.recipientCompany} prepared! Tracked in Applications.`);
+  };
+
+  const handleOnboardingComplete = (data: OnboardingData) => {
+    localStorage.setItem('placement_buddy_onboarded', 'true');
+    setIsOnboardingOpen(false);
+    showToast(`Personalized placement plan created for ${data.targetRole}! 🚀`);
+  };
+
   const handleSignIn = (user: UserAccount) => {
     setCurrentUser(user);
     try {
-      localStorage.setItem('placemate_ai_user', JSON.stringify(user));
+      localStorage.setItem('placement_buddy_user', JSON.stringify(user));
     } catch (e) {
       console.warn('LocalStorage error:', e);
     }
-    showToast(`Welcome to PlaceMate AI, ${user.name}!`);
+    showToast(`Welcome to AI Placement Buddy, ${user.name}!`);
   };
 
   const handleSignOut = () => {
     setCurrentUser(null);
     try {
-      localStorage.removeItem('placemate_ai_user');
+      localStorage.removeItem('placement_buddy_user');
     } catch (e) {
       console.warn('LocalStorage error:', e);
     }
     showToast('Signed out successfully.');
   };
 
+  const handleNavigate = (view: NavView, subTab?: string) => {
+    if (view === 'preparation' && subTab) {
+      setPrepInitialTab(subTab);
+    }
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600/30 selection:text-cyan-200 relative overflow-x-hidden">
-      {/* Sticky Navigation Bar */}
+    <div className="min-h-screen bg-[#FFFDF9] text-slate-800 flex flex-col font-sans selection:bg-rose-100 selection:text-[#FF5A5F] relative overflow-x-hidden pb-16 lg:pb-0">
+      {/* Sticky Header Navigation with Mobile Bottom Bar */}
       <Navbar
         activeView={activeView}
-        onSelectView={(v) => {
-          setActiveView(v);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        onSelectView={handleNavigate}
         currentUser={currentUser}
         onOpenSignIn={() => setIsSignInOpen(true)}
         onSignOut={handleSignOut}
         gamification={gamification}
-        onOpenAssessment={() => {
-          setActiveView('assessment');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        readinessScore={78}
       />
 
-      {/* Main Content Area */}
+      {/* Main View Area */}
       <main className="flex-1 relative z-10">
-        {/* If on Dashboard, show Hero Section on top, followed by the Personalized Student Dashboard, Motivation Journey, and Success Stories */}
-        {activeView === 'dashboard' && (
-          <div>
-            <HeroSection
-              onStartDiagnostic={() => {
-                setActiveView('assessment');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onStartPreparing={() => {
-                setActiveView('practice');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onExploreFeatures={(view) => {
-                setActiveView(view as any);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-            <div id="student-dashboard-section" className="border-t border-white/[0.08] pt-4">
-              <DashboardView
-                currentUser={currentUser}
-                gamification={gamification}
-                onNavigate={(v) => {
-                  setActiveView(v);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onGainXP={handleGainXP}
-              />
-            </div>
-
-            {/* Motivational Placement Journey Steps */}
-            <div className="border-t border-white/[0.08] pt-4">
-              <MotivationalSection
-                onStartAction={(v) => {
-                  setActiveView(v);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            </div>
-
-            {/* Student Success Stories & Campus Placed Offers */}
-            <div className="border-t border-white/[0.08] pt-4 pb-8">
-              <SuccessStoriesSection />
-            </div>
-          </div>
-        )}
-
-        {/* Practice View: Sub-Tabs for Coding Practice & Aptitude Quizzes */}
-        {activeView === 'practice' && (
-          <div className="space-y-4">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-              <div className="flex items-center gap-2 bg-[#0E1626] p-1.5 rounded-2xl border border-white/10 w-fit">
-                <button
-                  id="practice-coding-tab-btn"
-                  onClick={() => {
-                    soundManager.playClick();
-                    setPracticeSubTab('coding');
-                  }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                    practiceSubTab === 'coding'
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Code2 className="w-4 h-4 text-cyan-300" />
-                  <span>Coding & DSA Practice</span>
-                </button>
-
-                <button
-                  id="practice-aptitude-tab-btn"
-                  onClick={() => {
-                    soundManager.playClick();
-                    setPracticeSubTab('aptitude');
-                  }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                    practiceSubTab === 'aptitude'
-                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Target className="w-4 h-4 text-purple-300" />
-                  <span>Aptitude & Speed Reasoning</span>
-                </button>
-              </div>
-            </div>
-
-            {practiceSubTab === 'coding' ? (
-              <CodingPracticeView onGainXP={handleGainXP} />
-            ) : (
-              <AptitudeQuizView onGainXP={handleGainXP} />
-            )}
-          </div>
-        )}
-
-        {/* Mock Interview View */}
-        {activeView === 'interview' && (
-          <MockInterviewView onGainXP={handleGainXP} />
-        )}
-
-        {/* Resume Analyzer View */}
-        {activeView === 'resume' && (
-          <ResumeAnalyzerView onGainXP={handleGainXP} />
-        )}
-
-        {/* Companies Preparation View */}
-        {activeView === 'companies' && (
-          <CompanyPrepView
-            onPracticeProblem={(probTitle) => {
-              setActiveView('practice');
-              setPracticeSubTab('coding');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        )}
-
-        {/* Roadmap View */}
-        {activeView === 'roadmap' && (
-          <RoadmapView onGainXP={handleGainXP} />
-        )}
-
-        {/* Leaderboard View */}
-        {activeView === 'leaderboard' && (
-          <LeaderboardView
+        {/* HOME VIEW: Autonomous Proactive Command Center */}
+        {activeView === 'home' && (
+          <HomeView
+            currentUser={currentUser}
             gamification={gamification}
-            studentName={currentUser?.name}
+            actions={agentActions}
+            matchingJobs={jobs}
+            jobs={jobs}
+            retentionItems={retentionItems}
+            onExecuteAction={handleExecuteAction}
+            onDismissAction={handleDismissAction}
+            onNavigate={handleNavigate}
+            onOpenBuddyChat={() => window.dispatchEvent(new CustomEvent('open-placement-buddy-chat'))}
+            onGainXP={handleGainXP}
           />
         )}
 
-        {/* Skill Assessment View */}
-        {activeView === 'assessment' && (
-          <SkillAssessmentView
+        {/* JOBS VIEW: Simple Search & Favourite Company Tracking */}
+        {activeView === 'jobs' && (
+          <JobsView
+            jobs={jobs}
+            currentUser={currentUser}
+            onToggleSave={handleToggleSaveJob}
+            onInitiateSendResume={handleInitiateSendResumeFromJob}
             onGainXP={handleGainXP}
-            onNavigateToTopic={(topic) => {
-              setActiveView('practice');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+          />
+        )}
+
+        {/* PREPARATION VIEW: Unified Preparation Hub */}
+        {activeView === 'preparation' && (
+          <PreparationView
+            initialSubTab={prepInitialTab}
+            retentionItems={retentionItems}
+            onGainXP={handleGainXP}
+          />
+        )}
+
+        {/* APPLICATIONS VIEW: Simple 4-Status Cards Pipeline */}
+        {activeView === 'applications' && (
+          <ApplicationsView
+            applications={applications}
+            currentUser={currentUser}
+            onUpdateStatus={handleUpdateApplicationStatus}
+            onInitiateSendResume={handleInitiateSendResumeFromJob}
+            onGainXP={handleGainXP}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {/* RESUME VIEW: My Resume, AI Suggestions & Recommended Version */}
+        {activeView === 'resume' && (
+          <ResumeAnalyzerView
+            currentUser={currentUser}
+            onGainXP={handleGainXP}
+            onInitiateSendResume={handleInitiateSendResumeFromJob}
+          />
+        )}
+
+        {/* PROFILE VIEW: Placement Memory & Agent Settings */}
+        {activeView === 'profile' && (
+          <ProfileView
+            currentUser={currentUser}
+            gamification={gamification}
+            preferences={agentPreferences}
+            onUpdatePreferences={(p) => setAgentPreferences(p)}
+            onOpenOnboarding={() => setIsOnboardingOpen(true)}
           />
         )}
       </main>
 
-      {/* Global Floating AI Placement Chatbot */}
-      <FloatingAIChat />
+      {/* Human-in-the-Loop Resume Confirmation Modal */}
+      {activeSendDraft && (
+        <SendResumeModal
+          isOpen={true}
+          draft={activeSendDraft}
+          onClose={() => setActiveSendDraft(null)}
+          onConfirmSend={handleConfirmSendResume}
+        />
+      )}
 
-      {/* Sign In & Registration Modal */}
+      {/* 5-Step Simple Onboarding Flow Modal */}
+      <OnboardingModal
+        isOpen={isOnboardingOpen}
+        onClose={() => {
+          localStorage.setItem('placement_buddy_onboarded', 'true');
+          setIsOnboardingOpen(false);
+        }}
+        onComplete={handleOnboardingComplete}
+        currentUser={currentUser}
+      />
+
+      {/* Universal Floating AI Placement Buddy Companion Button & Chat */}
+      <FloatingAIChat onNavigate={handleNavigate} />
+
+      {/* Sign In Modal */}
       <SignInModal
         isOpen={isSignInOpen}
         onClose={() => setIsSignInOpen(false)}
@@ -275,26 +407,16 @@ export default function App() {
 
       {/* Global Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-6 z-50 p-4 rounded-2xl bg-[#0E1626]/95 border border-cyan-500/40 text-xs sm:text-sm font-semibold text-cyan-200 shadow-2xl shadow-cyan-950/80 flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-3 duration-200">
-          <Sparkles className="w-4 h-4 text-cyan-400" />
+        <div className="fixed bottom-6 left-6 z-50 p-4 rounded-2xl bg-white border-2 border-rose-200 text-xs sm:text-sm font-bold text-slate-900 shadow-2xl flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-3 duration-200">
+          <Sparkles className="w-4 h-4 text-[#FF5A5F]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Sleek Footer */}
-      <footer className="mt-20 border-t border-white/[0.08] bg-[#070B12] py-8 px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 space-y-2">
-        <div className="flex items-center justify-center gap-2 font-display font-bold text-slate-300">
-          <span className="w-2 h-2 rounded-full bg-cyan-400" />
-          <span>PlaceMate AI</span>
-          <span>—</span>
-          <span className="text-slate-400 font-normal">
-            Your AI Placement Companion for College Students
-          </span>
-        </div>
-        <p className="text-[11px] text-slate-500">
-          Crafted for engineering students preparing for Tier-1, FAANG, and campus placement drives.
-        </p>
-      </footer>
+      {/* Rebranded Light Theme Footer */}
+      <Footer
+        onNavigate={handleNavigate}
+      />
     </div>
   );
 }

@@ -243,7 +243,7 @@ export const MockInterviewView: React.FC<MockInterviewViewProps> = ({ onGainXP }
           <div className="space-y-2">
             <h3 className="text-2xl sm:text-3xl font-bold text-white">Ready for your technical round?</h3>
             <p className="text-slate-300 text-xs sm:text-sm max-w-lg mx-auto leading-relaxed">
-              Meet <strong>PlaceMate AI Interviewer</strong>. You will be evaluated on technical depth, communication clarity, problem-solving structure, and STAR behavioral adherence.
+              Meet <strong>AI Placement Buddy Interviewer</strong>. You will be evaluated on technical depth, communication clarity, problem-solving structure, and STAR behavioral adherence.
             </p>
           </div>
 

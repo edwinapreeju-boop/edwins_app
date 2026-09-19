@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   X,
   Zap,
+  Linkedin,
 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import { AIAssistantAvatar } from './illustrations/AIAssistantAvatar';
@@ -24,6 +25,7 @@ interface OnboardingModalProps {
   onClose: () => void;
   onComplete: (data: OnboardingData) => void;
   currentUser: UserAccount | null;
+  onOpenLinkedInImport?: () => void;
 }
 
 export interface OnboardingData {
@@ -86,8 +88,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   onClose,
   onComplete,
   currentUser,
+  onOpenLinkedInImport,
 }) => {
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(0);
   const [targetRole, setTargetRole] = useState('Software Developer');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([
     'Java',
@@ -177,11 +180,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display font-black text-slate-900 text-lg">
-                  Welcome to AI Placement Buddy
+                  {step === 0 ? 'Complete Your Profile' : 'Welcome to AI Placement Buddy'}
                 </h2>
               </div>
               <p className="text-xs text-slate-500 font-medium">
-                Step {step} of 5 • Fast 1-minute personalized setup
+                {step === 0 ? 'Import with LinkedIn or fill manually' : `Step ${step} of 5 • Fast 1-minute personalized setup`}
               </p>
             </div>
           </div>
@@ -198,12 +201,64 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <div className="w-full bg-slate-100 h-1.5">
           <div
             className="bg-gradient-to-r from-[#FF5A5F] via-[#FF9F43] to-[#8B5CF6] h-1.5 transition-all duration-300"
-            style={{ width: `${(step / 5) * 100}%` }}
+            style={{ width: `${step === 0 ? 12 : (step / 5) * 100}%` }}
           />
         </div>
 
         {/* Content Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5">
+          {/* STEP 0: COMPLETE YOUR PROFILE (Section 1 requirement) */}
+          {step === 0 && (
+            <div className="space-y-6 text-center py-3 animate-in fade-in">
+              <div className="w-14 h-14 rounded-3xl bg-[#0077B5] text-white flex items-center justify-center mx-auto shadow-lg shadow-blue-600/20">
+                <Linkedin className="w-7 h-7 fill-current" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                  COMPLETE YOUR PROFILE
+                </h3>
+                <p className="text-sm text-slate-600 font-medium max-w-sm mx-auto">
+                  Save time by importing your professional information.
+                </p>
+              </div>
+
+              <div className="space-y-3 max-w-sm mx-auto pt-2">
+                <button
+                  onClick={() => {
+                    soundManager.playClick();
+                    onOpenLinkedInImport?.();
+                  }}
+                  className="w-full py-3.5 px-6 rounded-2xl bg-[#0077B5] hover:bg-[#006097] text-white font-black text-sm shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2.5 active:scale-[0.99] cursor-pointer"
+                >
+                  <Linkedin className="w-4 h-4 fill-current" />
+                  <span>Continue with LinkedIn</span>
+                </button>
+
+                <div className="relative flex items-center justify-center">
+                  <div className="border-t border-slate-200 w-full" />
+                  <span className="bg-white px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    or
+                  </span>
+                </div>
+
+                <button
+                  onClick={() => {
+                    soundManager.playClick();
+                    setStep(1);
+                  }}
+                  className="w-full py-3 px-4 rounded-xl border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-all cursor-pointer"
+                >
+                  Fill manually
+                </button>
+              </div>
+
+              <p className="text-[11px] text-slate-400 max-w-xs mx-auto leading-relaxed">
+                LinkedIn connection is completely optional. You can review, edit or remove imported information at any time.
+              </p>
+            </div>
+          )}
+
           {/* STEP 1: TARGET ROLE */}
           {step === 1 && (
             <div className="space-y-4 animate-in fade-in">
@@ -487,7 +542,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
         {/* Footer Navigation */}
         <div className="p-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-          {step > 1 ? (
+          {step > 0 ? (
             <button
               onClick={() => {
                 soundManager.playClick();
@@ -499,28 +554,46 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <span>Back</span>
             </button>
           ) : (
-            <div />
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700"
+            >
+              Decide Later
+            </button>
           )}
 
-          <button
-            disabled={isGeneratingPlan}
-            onClick={handleNext}
-            className="gradient-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-50"
-          >
-            {isGeneratingPlan ? (
-              <span>Building Your Plan...</span>
-            ) : step === 5 ? (
-              <>
-                <span>Generate My Plan</span>
-                <Sparkles className="w-4 h-4" />
-              </>
-            ) : (
-              <>
-                <span>Next</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </>
-            )}
-          </button>
+          {step === 0 ? (
+            <button
+              onClick={() => {
+                soundManager.playClick();
+                setStep(1);
+              }}
+              className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-extrabold text-white flex items-center gap-2 shadow-md cursor-pointer"
+            >
+              <span>Skip to Manual Setup</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              disabled={isGeneratingPlan}
+              onClick={handleNext}
+              className="gradient-btn-primary px-6 py-2.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-50"
+            >
+              {isGeneratingPlan ? (
+                <span>Building Your Plan...</span>
+              ) : step === 5 ? (
+                <>
+                  <span>Generate My Plan</span>
+                  <Sparkles className="w-4 h-4" />
+                </>
+              ) : (
+                <>
+                  <span>Next</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

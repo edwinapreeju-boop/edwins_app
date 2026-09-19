@@ -19,9 +19,10 @@ import {
   Rocket,
   Zap,
 } from 'lucide-react';
-import { NavView, UserAccount, GamificationState } from '../types';
+import { NavView, UserAccount, GamificationState, StudentProfile } from '../types';
 import { soundManager } from '../utils/audio';
 import { AIAssistantAvatar } from './illustrations/AIAssistantAvatar';
+import { Linkedin } from 'lucide-react';
 
 interface NavbarProps {
   activeView: NavView;
@@ -31,6 +32,8 @@ interface NavbarProps {
   onSignOut: () => void;
   gamification: GamificationState;
   readinessScore?: number;
+  studentProfile?: StudentProfile;
+  onOpenLinkedInImport?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -41,6 +44,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSignOut,
   gamification,
   readinessScore = 78,
+  studentProfile,
+  onOpenLinkedInImport,
 }) => {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -187,6 +192,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {gamification.xp} <span className="text-[10px] font-bold text-slate-400">XP</span>
               </div>
             </div>
+
+            {/* LinkedIn Sync Pill */}
+            {onOpenLinkedInImport && (
+              <button
+                id="nav-linkedin-btn"
+                onClick={() => {
+                  soundManager.playClick();
+                  onOpenLinkedInImport();
+                }}
+                className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer ${
+                  studentProfile?.linkedinConnected
+                    ? 'bg-blue-50 text-[#0077B5] border border-blue-200 hover:bg-blue-100'
+                    : 'bg-[#0077B5] text-white hover:bg-[#006097]'
+                }`}
+                title={studentProfile?.linkedinConnected ? 'LinkedIn Profile Connected' : 'Import LinkedIn Profile'}
+              >
+                <Linkedin className="w-3.5 h-3.5 fill-current" />
+                <span>{studentProfile?.linkedinConnected ? 'LinkedIn Synced' : 'Import LinkedIn'}</span>
+              </button>
+            )}
 
             {/* Notifications Dropdown */}
             <div className="relative" ref={notifRef}>

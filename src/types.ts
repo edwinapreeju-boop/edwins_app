@@ -34,8 +34,33 @@ export interface ProjectItem {
 
 export type StudentProject = ProjectItem;
 
+export interface ExperienceItem {
+  id?: string;
+  title: string;
+  company: string;
+  duration?: string;
+  startDate?: string;
+  endDate?: string;
+  description?: string;
+  location?: string;
+  skillsUsed?: string[];
+}
+
+export interface EducationItem {
+  id?: string;
+  degree: string;
+  institution: string;
+  year?: string;
+  startYear?: string;
+  endYear?: string;
+  grade?: string;
+  fieldOfStudy?: string;
+}
+
 export interface StudentProfile {
   fullName: string;
+  name?: string;
+  avatarUrl?: string;
   email: string;
   collegeName: string;
   btechBranch: string;
@@ -58,6 +83,16 @@ export interface StudentProfile {
   weaknesses?: string[];
   summary?: string;
   careerGoals?: any;
+  headline?: string;
+  about?: string;
+  location?: string;
+  profilePhotoUrl?: string;
+  linkedinUrl?: string;
+  linkedinConnected?: boolean;
+  linkedinLastImported?: string;
+  certifications?: string[];
+  experience?: ExperienceItem[];
+  educationRecords?: EducationItem[];
   education?: {
     btechBranch?: string;
     btechCollege?: string;
@@ -194,6 +229,102 @@ export interface LinkedInAnalysisResult {
   companySuggestions: LinkedInCompanySuggestion[];
 }
 
+export interface LinkedInImportedData {
+  source: 'oauth' | 'pdf' | 'manual';
+  fullName: string;
+  email?: string;
+  profilePhotoUrl?: string;
+  headline?: string;
+  about?: string;
+  location?: string;
+  publicProfileUrl?: string;
+  collegeName?: string;
+  btechBranch?: string;
+  yearOfStudy?: TargetYear;
+  cgpa?: number;
+  educationRecords: Array<{
+    degree: string;
+    institution: string;
+    year?: string;
+    grade?: string;
+  }>;
+  experience: Array<{
+    title: string;
+    company: string;
+    duration?: string;
+    description?: string;
+    location?: string;
+  }>;
+  skills: SkillItem[];
+  softSkills: string[];
+  certifications: string[];
+  projects: Array<{
+    title: string;
+    techStack?: string[];
+    description?: string;
+  }>;
+  possibleTargetRoles: string[];
+  confidenceRating?: string;
+  extractionNotes?: string[];
+}
+
+export interface ProfileConflictItem {
+  id: string;
+  category: 'Skill' | 'Experience' | 'Education' | 'Headline' | 'Location' | 'College';
+  label: string;
+  existingValue: string;
+  importedValue: string;
+  isSame: boolean;
+  resolution?: 'existing' | 'imported' | 'edit';
+  editedValue?: string;
+}
+
+export type ConflictResolution = ProfileConflictItem;
+
+export interface TargetCompanyPrepAnalysis {
+  companyName: string;
+  targetRole: string;
+  matchScore: number;
+  matchedSkills: string[];
+  skillsToBridge: string[];
+  actionPlan: Array<{
+    phase: string;
+    focus: string;
+    actionableTips: string[];
+  }>;
+}
+
+export interface StructuredResumeDraft {
+  fullName: string;
+  headline: string;
+  email: string;
+  location: string;
+  summary: string;
+  skillsByCategory: {
+    technical: string[];
+    soft: string[];
+    tools: string[];
+  };
+  experience: Array<{
+    title: string;
+    company: string;
+    duration: string;
+    bulletPoints: string[];
+  }>;
+  education: Array<{
+    degree: string;
+    institution: string;
+    year: string;
+    grade: string;
+  }>;
+  projects: Array<{
+    title: string;
+    techStack: string;
+    description: string;
+  }>;
+  certifications: string[];
+}
+
 export interface PlacementAnalysis {
   favouriteCompany: string;
   targetRole: string;
@@ -323,6 +454,9 @@ export interface AgentPreferences {
   lastAgentCheck: string;
   nextScheduledCheck: string;
   status: 'ACTIVE' | 'PAUSED';
+  proactiveMatching?: boolean;
+  skillDecayAlerts?: boolean;
+  interviewPrepSuggestions?: boolean;
 }
 
 export interface SendResumeDraft {

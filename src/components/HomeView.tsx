@@ -6,6 +6,8 @@ import {
   ProactiveAIAction,
   JobOpportunity,
   SkillRetentionItem,
+  CompanyTarget,
+  StudentProfile,
 } from '../types';
 import { soundManager } from '../utils/audio';
 import { AIAssistantAvatar } from './illustrations/AIAssistantAvatar';
@@ -26,10 +28,16 @@ import {
   BookmarkCheck,
   Send,
   HelpCircle,
+  Search,
+  Linkedin,
+  AlertTriangle,
+  GraduationCap
 } from 'lucide-react';
 
 interface HomeViewProps {
   currentUser: UserAccount | null;
+  studentProfile?: StudentProfile;
+  favouriteCompany?: CompanyTarget;
   gamification: GamificationState;
   actions?: ProactiveAIAction[];
   matchingJobs?: JobOpportunity[];
@@ -43,10 +51,14 @@ interface HomeViewProps {
   onExecuteAction?: (action: ProactiveAIAction) => void;
   onDismissAction?: (actionId: string) => void;
   onGainXP?: (amount: number, reason: string) => void;
+  onSelectFavouriteCompany?: (company: CompanyTarget) => void;
+  onOpenLinkedInImport?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   currentUser,
+  studentProfile,
+  favouriteCompany,
   gamification,
   actions = [],
   matchingJobs,
@@ -59,12 +71,43 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onExecuteAction,
   onDismissAction,
   onGainXP,
+  onSelectFavouriteCompany,
+  onOpenLinkedInImport,
 }) => {
   const [quickSearch, setQuickSearch] = useState('');
+  const [companySearch, setCompanySearch] = useState('');
+  const [selectedCompany, setSelectedCompany] = useState<string>(
+    favouriteCompany?.name || 'Google'
+  );
 
   const safeJobs = matchingJobs && matchingJobs.length > 0 ? matchingJobs : jobs || [];
 
   const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Student';
+
+  const POPULAR_EXAMPLES = [
+    'Google',
+    'Microsoft',
+    'Amazon',
+    'TCS',
+    'Infosys',
+    'Wipro',
+    'Accenture',
+    'Deloitte',
+    'IBM',
+  ];
+
+  const handleSelectCompany = (compName: string) => {
+    soundManager.playClick();
+    setSelectedCompany(compName);
+    if (onSelectFavouriteCompany) {
+      onSelectFavouriteCompany({
+        name: compName,
+        category: 'Target Enterprise',
+        tierTag: 'Dream Company',
+        description: `Preparation plan calibrated for ${compName}`
+      });
+    }
+  };
 
   // 4 Core Prioritized Daily Actions (Human-Friendly, Single Clear Action)
   const todaysPlan = [
@@ -201,7 +244,125 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. TWO-COLUMN LAYOUT: TODAY'S PLAN (Left) + WHILE YOU WERE AWAY (Right)  */}
+      {/* 2. FAVOURITE COMPANY ON HOME SCREEN (User Requirement 1)                  */}
+      {/* ========================================================================= */}
+      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-white via-rose-50/30 to-orange-50/20 border-2 border-rose-200/80 shadow-md space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF5A5F]/10 text-[#FF5A5F] text-xs font-black">
+              <Building2 className="w-3.5 h-3.5" />
+              <span>DREAM COMPANY PLACEMENT ROADMAP</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-display font-black text-slate-900 tracking-tight">
+              Which company do you want to get placed in?
+            </h2>
+            <p className="text-sm text-slate-600 font-medium">
+              Choose your dream company and your Placement Buddy will create a personalized preparation plan for you.
+            </p>
+          </div>
+
+          {/* Quick LinkedIn Prompt if not connected */}
+          {onOpenLinkedInImport && !studentProfile?.linkedinConnected && (
+            <button
+              onClick={onOpenLinkedInImport}
+              className="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition-all flex items-center gap-1.5 self-start md:self-auto shrink-0"
+            >
+              <Linkedin className="w-3.5 h-3.5 fill-current" />
+              <span>Import LinkedIn profile for faster matching</span>
+            </button>
+          )}
+        </div>
+
+        {/* Search / Select Component */}
+        <div className="space-y-3">
+          <div className="relative max-w-xl">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search your favourite company (e.g. Google, Microsoft, TCS)..."
+              value={companySearch}
+              onChange={(e) => setCompanySearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && companySearch.trim()) {
+                  handleSelectCompany(companySearch.trim());
+                  setCompanySearch('');
+                }
+              }}
+              className="w-full pl-10 pr-24 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-[#FF5A5F] text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none shadow-xs"
+            />
+            {companySearch.trim() && (
+              <button
+                onClick={() => {
+                  handleSelectCompany(companySearch.trim());
+                  setCompanySearch('');
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-[#FF5A5F] text-white text-xs font-bold hover:bg-[#e04348] transition-colors"
+              >
+                Select
+              </button>
+            )}
+          </div>
+
+          {/* Popular Examples Chips */}
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              Popular Examples:
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {POPULAR_EXAMPLES.map((comp) => {
+                const isSelected = selectedCompany.toLowerCase() === comp.toLowerCase();
+                return (
+                  <button
+                    key={comp}
+                    onClick={() => handleSelectCompany(comp)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      isSelected
+                        ? 'bg-[#FF5A5F] text-white shadow-sm scale-105'
+                        : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    <span>{comp}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Selected Company Action Card & Prep Plan Overview */}
+        <div className="p-5 rounded-2xl bg-white border border-rose-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#FF5A5F] to-rose-600 text-white flex items-center justify-center font-black text-xl shadow-md">
+              {selectedCompany.charAt(0)}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-black text-slate-900">{selectedCompany}</h3>
+                <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-50 text-[#FF5A5F] border border-rose-200 rounded-md">
+                  Active Target
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
+                Target Role: Software Development Engineer (SDE-1) • Tailored Question Bank & Mock Rounds
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onNavigate('preparation', 'prep-plan')}
+              className="px-5 py-2.5 rounded-xl gradient-btn-primary text-white text-xs font-black shadow-md flex items-center gap-2 hover:scale-[1.02] active:scale-95 transition-all"
+            >
+              <span>Start Personalized Prep</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 3. TWO-COLUMN LAYOUT: TODAY'S PLAN (Left) + WHILE YOU WERE AWAY (Right)  */}
       {/* ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT: TODAY'S PLAN (Only 3-4 recommended actions) */}

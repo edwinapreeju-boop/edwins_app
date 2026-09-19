@@ -9,6 +9,9 @@ import {
   SkillRetentionItem,
   AgentPreferences,
   SendResumeDraft,
+  StudentProfile,
+  CompanyTarget,
+  ConflictResolution,
 } from './types';
 import {
   INITIAL_GAMIFICATION,
@@ -20,6 +23,7 @@ import {
   INITIAL_SKILL_RETENTION,
   INITIAL_AGENT_PREFERENCES,
 } from './data/agentData';
+import { SAMPLE_PROFILES, POPULAR_COMPANIES } from './data/mockData';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
@@ -32,6 +36,8 @@ import { SendResumeModal } from './components/SendResumeModal';
 import { FloatingAIChat } from './components/FloatingAIChat';
 import { SignInModal } from './components/SignInModal';
 import { OnboardingModal, OnboardingData } from './components/OnboardingModal';
+import { LinkedInConnectModal } from './components/LinkedInConnectModal';
+import { LinkedInProfileReviewModal } from './components/LinkedInProfileReviewModal';
 import { soundManager } from './utils/audio';
 import confetti from 'canvas-confetti';
 import { Sparkles } from 'lucide-react';
@@ -117,6 +123,32 @@ export default function App() {
     }
   });
 
+  // Student Profile Memory State (Skills, Experience, Education, LinkedIn info)
+  const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => {
+    try {
+      const saved = localStorage.getItem('placement_buddy_student_profile');
+      return saved ? JSON.parse(saved) : SAMPLE_PROFILES[0].profile;
+    } catch {
+      return SAMPLE_PROFILES[0].profile;
+    }
+  });
+
+  // Favourite / Target Dream Company
+  const [favouriteCompany, setFavouriteCompany] = useState<CompanyTarget>(() => {
+    try {
+      const saved = localStorage.getItem('placement_buddy_favourite_company');
+      return saved ? JSON.parse(saved) : POPULAR_COMPANIES[0];
+    } catch {
+      return POPULAR_COMPANIES[0];
+    }
+  });
+
+  // LinkedIn Import Modals State
+  const [isLinkedInConnectOpen, setIsLinkedInConnectOpen] = useState(false);
+  const [isLinkedInReviewOpen, setIsLinkedInReviewOpen] = useState(false);
+  const [importedLinkedInData, setImportedLinkedInData] = useState<Partial<StudentProfile> | null>(null);
+  const [importedConflicts, setImportedConflicts] = useState<ConflictResolution[]>([]);
+
   // Simple Onboarding Flow State
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
@@ -188,7 +220,7 @@ export default function App() {
     if (action.actionType === 'send_resume') {
       // Human-in-the-loop approval: open the SendResumeModal
       setActiveSendDraft({
-        recipientCompany: action.companyName || 'Google',
+        recipientCompany: action.companyName || favouriteCompany?.name || 'Google',
         jobTitle: 'Software Development Engineer (SDE-1)',
         resumeVersion: 'Resume_SoftwareDeveloper.pdf',
         coverMessage:
@@ -199,55 +231,53 @@ export default function App() {
       });
     } else if (action.actionType === 'review_resume') {
       setActiveView('resume');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (action.actionType === 'practice_topic') {
+    } else if (action.actionType === 'practice_dsa') {
       setPrepInitialTab('retention');
       setActiveView('preparation');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (action.actionType === 'interview_prep') {
-      setPrepInitialTab('prep-plan');
-      setActiveView('preparation');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (action.actionType === 'apply_job') {
+    } else if (action.actionType === 'view_jobs') {
       setActiveView('jobs');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const handleDismissAction = (actionId: string) => {
     soundManager.playClick();
     setAgentActions((prev) => prev.filter((a) => a.id !== actionId));
-    showToast('Proactive recommendation dismissed.');
   };
 
-  const handleInitiateSendResumeFromJob = (draft: SendResumeDraft) => {
+  const handleInitiateSendResumeFromJob = (job: JobOpportunity) => {
     soundManager.playClick();
-    setActiveSendDraft(draft);
+    setActiveSendDraft({
+      recipientCompany: job.company,
+      jobTitle: job.title,
+      resumeVersion: 'Resume_SoftwareDeveloper.pdf',
+      coverMessage: `Dear ${job.company} Campus Recruiting Team,\n\nI am eager to apply for the ${job.title} role. With hands-on proficiency in ${studentProfile?.skills?.slice(0, 4).map(s => s.name).join(', ') || 'full-stack engineering'} and solid algorithmic problem solving, I am confident in adding high value to your engineering team.`,
+      applicantEmail: currentUser?.email || 'alex.chen@nitk.edu.in',
+      applicantName: currentUser?.name || 'Alex Chen',
+      portalUrl: job.sourceUrl || '',
+    });
   };
 
   const handleConfirmSendResume = (draft: SendResumeDraft) => {
-    soundManager.playSuccess();
-    confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
-    setActiveSendDraft(null);
-
-    // Create or update in Applications pipeline
     const newApp: JobApplication = {
       id: `app-${Date.now()}`,
-      jobId: 'job-custom',
+      jobId: `custom-${Date.now()}`,
       company: draft.recipientCompany,
-      companyName: draft.recipientCompany,
       role: draft.jobTitle,
-      roleTitle: draft.jobTitle,
-      date: 'Just now',
-      appliedDate: 'Just now',
+      date: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+      appliedDate: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
       status: 'Applied',
       resumeVersion: draft.resumeVersion,
-      resumeVersionUsed: draft.resumeVersion,
-      nextAction: 'Awaiting recruiter response',
-      deadline: 'Rolling Review',
-      matchScore: 94,
-      matchPercentage: 94,
       notes: `Sent application with ${draft.resumeVersion}`,
+      nextAction: 'Awaiting initial application screening review',
+      matchScore: 92,
     };
 
     setApplications((prev) => [newApp, ...prev]);
@@ -258,7 +288,93 @@ export default function App() {
   const handleOnboardingComplete = (data: OnboardingData) => {
     localStorage.setItem('placement_buddy_onboarded', 'true');
     setIsOnboardingOpen(false);
+
+    const targetComp = data.favouriteCompanies?.[0];
+    if (targetComp) {
+      const matched = POPULAR_COMPANIES.find(
+        (c) => c.name.toLowerCase() === targetComp.toLowerCase()
+      ) || {
+        name: targetComp,
+        category: 'Target Enterprise',
+        tierTag: 'Dream Target'
+      };
+      setFavouriteCompany(matched);
+      try {
+        localStorage.setItem('placement_buddy_favourite_company', JSON.stringify(matched));
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
     showToast(`Personalized placement plan created for ${data.targetRole}! 🚀`);
+  };
+
+  // LinkedIn Import Callbacks
+  const handleOpenLinkedInImport = () => {
+    setIsLinkedInConnectOpen(true);
+  };
+
+  const handleProfileImported = (
+    data: any,
+    conflicts?: ConflictResolution[]
+  ) => {
+    setImportedLinkedInData(data);
+    setImportedConflicts(conflicts || []);
+    setIsLinkedInConnectOpen(false);
+    setIsLinkedInReviewOpen(true);
+    showToast('LinkedIn profile data imported! Review and save your details.');
+  };
+
+  const handleSaveReviewedProfile = (profile: StudentProfile) => {
+    setStudentProfile(profile);
+    try {
+      localStorage.setItem('placement_buddy_student_profile', JSON.stringify(profile));
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
+
+    if (currentUser) {
+      const updatedUser: UserAccount = {
+        ...currentUser,
+        name: profile.fullName || profile.name || currentUser.name,
+        college: profile.collegeName || currentUser.college,
+        branch: profile.btechBranch || currentUser.branch,
+        avatarUrl: profile.profilePhotoUrl || profile.avatarUrl || currentUser.avatarUrl,
+      };
+      setCurrentUser(updatedUser);
+      try {
+        localStorage.setItem('placement_buddy_user', JSON.stringify(updatedUser));
+      } catch (e) {
+        console.warn('LocalStorage error:', e);
+      }
+    }
+
+    setIsLinkedInReviewOpen(false);
+    confetti({ particleCount: 60, spread: 55, origin: { y: 0.7 } });
+    handleGainXP(150, 'LinkedIn Profile Synced');
+    showToast('Student profile successfully updated from LinkedIn! 🚀');
+  };
+
+  const handleSelectFavouriteCompany = (company: CompanyTarget) => {
+    setFavouriteCompany(company);
+    try {
+      localStorage.setItem('placement_buddy_favourite_company', JSON.stringify(company));
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
+    showToast(`Target set to ${company.name}! Customized roadmap ready.`);
+  };
+
+  const handleNavigateToPrepWithCompany = (companyName: string) => {
+    const matched = POPULAR_COMPANIES.find(
+      (c) => c.name.toLowerCase() === companyName.toLowerCase()
+    ) || {
+      name: companyName,
+      category: 'Target Enterprise',
+      tierTag: 'Dream Target'
+    };
+    handleSelectFavouriteCompany(matched);
+    handleNavigate('preparation', 'prep-plan');
   };
 
   const handleSignIn = (user: UserAccount) => {
@@ -300,14 +416,18 @@ export default function App() {
         onSignOut={handleSignOut}
         gamification={gamification}
         readinessScore={78}
+        studentProfile={studentProfile}
+        onOpenLinkedInImport={handleOpenLinkedInImport}
       />
 
       {/* Main View Area */}
       <main className="flex-1 relative z-10">
-        {/* HOME VIEW: Autonomous Proactive Command Center */}
+        {/* HOME VIEW: Autonomous Proactive Command Center & Favourite Company Focus */}
         {activeView === 'home' && (
           <HomeView
             currentUser={currentUser}
+            studentProfile={studentProfile}
+            favouriteCompany={favouriteCompany}
             gamification={gamification}
             actions={agentActions}
             matchingJobs={jobs}
@@ -318,6 +438,8 @@ export default function App() {
             onNavigate={handleNavigate}
             onOpenBuddyChat={() => window.dispatchEvent(new CustomEvent('open-placement-buddy-chat'))}
             onGainXP={handleGainXP}
+            onSelectFavouriteCompany={handleSelectFavouriteCompany}
+            onOpenLinkedInImport={handleOpenLinkedInImport}
           />
         )}
 
@@ -362,14 +484,24 @@ export default function App() {
           />
         )}
 
-        {/* PROFILE VIEW: Placement Memory & Agent Settings */}
+        {/* PROFILE VIEW: Placement Memory, LinkedIn Integration & Agent Settings */}
         {activeView === 'profile' && (
           <ProfileView
             currentUser={currentUser}
+            studentProfile={studentProfile}
             gamification={gamification}
             preferences={agentPreferences}
             onUpdatePreferences={(p) => setAgentPreferences(p)}
+            onUpdateStudentProfile={(sp) => {
+              setStudentProfile(sp);
+              try {
+                localStorage.setItem('placement_buddy_student_profile', JSON.stringify(sp));
+              } catch (e) {
+                console.warn(e);
+              }
+            }}
             onOpenOnboarding={() => setIsOnboardingOpen(true)}
+            onOpenLinkedInImport={handleOpenLinkedInImport}
           />
         )}
       </main>
@@ -393,7 +525,35 @@ export default function App() {
         }}
         onComplete={handleOnboardingComplete}
         currentUser={currentUser}
+        onOpenLinkedInImport={() => {
+          setIsOnboardingOpen(false);
+          setIsLinkedInConnectOpen(true);
+        }}
       />
+
+      {/* LinkedIn Connect Modal (OAuth + PDF Fallback) */}
+      <LinkedInConnectModal
+        isOpen={isLinkedInConnectOpen}
+        onClose={() => setIsLinkedInConnectOpen(false)}
+        existingProfile={studentProfile}
+        favouriteCompany={favouriteCompany}
+        onProfileImported={handleProfileImported}
+        onManualFill={() => setIsLinkedInConnectOpen(false)}
+      />
+
+      {/* LinkedIn Profile Review & Conflict Resolution Modal */}
+      {importedLinkedInData && (
+        <LinkedInProfileReviewModal
+          isOpen={isLinkedInReviewOpen}
+          onClose={() => setIsLinkedInReviewOpen(false)}
+          importedData={importedLinkedInData as any}
+          conflicts={importedConflicts}
+          existingProfile={studentProfile}
+          favouriteCompany={favouriteCompany}
+          onSaveProfile={handleSaveReviewedProfile}
+          onNavigateToPreparation={(companyName) => handleNavigateToPrepWithCompany(companyName)}
+        />
+      )}
 
       {/* Universal Floating AI Placement Buddy Companion Button & Chat */}
       <FloatingAIChat onNavigate={handleNavigate} />

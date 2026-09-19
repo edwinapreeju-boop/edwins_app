@@ -85,57 +85,57 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Brand Logo */}
           <div
             id="navbar-brand-logo"
-            className="flex items-center gap-2.5 cursor-pointer group select-none"
+            className="flex items-center gap-2.5 cursor-pointer group select-none shrink-0"
             onClick={() => {
               soundManager.playClick();
               onSelectView('home');
             }}
           >
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#FF5A5F] via-[#FF9F43] to-[#8B5CF6] p-0.5 shadow-md group-hover:scale-105 transition-transform flex items-center justify-center">
-              <div className="w-full h-full rounded-[14px] bg-white flex items-center justify-center">
-                <Rocket className="w-5 h-5 text-[#FF5A5F] transform -rotate-45 group-hover:rotate-0 transition-transform" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF5A5F] via-[#FF9F43] to-[#8B5CF6] p-0.5 shadow-md group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
+              <div className="w-full h-full rounded-[10px] bg-white flex items-center justify-center">
+                <Rocket className="w-4 h-4 text-[#FF5A5F] transform -rotate-45 group-hover:rotate-0 transition-transform" />
               </div>
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-display font-black text-lg tracking-tight text-slate-900">
-                  AI Placement Buddy
-                </span>
-                <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-50 text-[#FF5A5F] border border-rose-200">
-                  AGENT
-                </span>
-              </div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-display font-black text-base sm:text-lg tracking-tight text-slate-900 leading-none">
+                AI Placement Buddy
+              </span>
+              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-50 text-[#FF5A5F] border border-rose-200 leading-none">
+                AGENT
+              </span>
             </div>
           </div>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 shadow-xs">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  id={`nav-item-${item.id}`}
-                  onClick={() => {
-                    soundManager.playClick();
-                    onSelectView(item.id);
-                  }}
-                  className={`px-3.5 xl:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'gradient-btn-primary text-white shadow-sm ring-1 ring-rose-500/20'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white hover:shadow-xs'
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-500'}`} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {/* Desktop Navigation Links - Centered with balanced alignment and spacing */}
+          <div className="hidden lg:flex items-center justify-center flex-1 px-2">
+            <nav className="inline-flex items-center gap-1 xl:gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 shadow-xs">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    id={`nav-item-${item.id}`}
+                    onClick={() => {
+                      soundManager.playClick();
+                      onSelectView(item.id);
+                    }}
+                    className={`px-3.5 xl:px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer whitespace-nowrap select-none ${
+                      isActive
+                        ? 'gradient-btn-primary text-white shadow-sm ring-1 ring-rose-500/20'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white hover:shadow-xs'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`} />
+                    <span className="leading-none">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-          {/* Right Side Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right Side Actions - Unified h-9 height and vertical alignment */}
+          <div className="flex items-center justify-end gap-2 sm:gap-2.5 shrink-0">
             {/* Dynamic Placement Readiness Score Badge & Hover Tooltip */}
             <div className="relative">
               <button
@@ -146,13 +146,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 onMouseEnter={() => setShowReadinessTooltip(true)}
                 onMouseLeave={() => setShowReadinessTooltip(false)}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 hover:border-[#FF5A5F] cursor-pointer transition-all shadow-sm group"
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-rose-50 border border-rose-200 hover:border-[#FF5A5F] cursor-pointer transition-all shadow-xs group"
                 aria-label="Placement Readiness Score"
               >
-                <div className="w-2 h-2 rounded-full bg-[#FF5A5F] animate-pulse" />
-                <span className="text-xs font-black text-slate-800 font-mono">{readinessScore}%</span>
-                <span className="text-[10px] font-bold text-[#FF5A5F] hidden md:inline">Ready</span>
-                <Info className="w-3 h-3 text-[#FF5A5F]/70 group-hover:text-[#FF5A5F] transition-colors" />
+                <div className="w-2 h-2 rounded-full bg-[#FF5A5F] animate-pulse shrink-0" />
+                <span className="text-xs font-black text-slate-800 font-mono leading-none">{readinessScore}%</span>
+                <span className="text-[10px] font-bold text-[#FF5A5F] hidden xl:inline leading-none">Ready</span>
+                <Info className="w-3 h-3 text-[#FF5A5F]/70 group-hover:text-[#FF5A5F] transition-colors shrink-0" />
               </button>
 
               {/* Hover Tooltip Explaining Feature */}
@@ -177,15 +177,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div
               id="nav-gamification-pill"
               onClick={() => onSelectView('profile')}
-              className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-amber-400 cursor-pointer transition-all shadow-sm group"
+              className="hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-white border border-slate-200 hover:border-amber-400 cursor-pointer transition-all shadow-xs group"
               title="Your Daily Streak & XP"
             >
-              <div className="flex items-center gap-1 text-amber-500 font-black text-xs">
-                <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500 group-hover:scale-110 transition-transform" />
+              <div className="flex items-center gap-1 text-amber-500 font-black text-xs leading-none">
+                <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500 group-hover:scale-110 transition-transform shrink-0" />
                 <span>{gamification.streakDays}d</span>
               </div>
-              <span className="w-px h-3 bg-slate-200" />
-              <div className="text-purple-600 font-black text-xs">
+              <span className="w-px h-3.5 bg-slate-200 shrink-0" />
+              <div className="text-purple-600 font-black text-xs leading-none">
                 {gamification.xp} <span className="text-[10px] font-bold text-slate-400">XP</span>
               </div>
             </div>
@@ -198,15 +198,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   soundManager.playClick();
                   onOpenLinkedInImport();
                 }}
-                className={`hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer ${
+                className={`hidden 2xl:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
                   studentProfile?.linkedinConnected
                     ? 'bg-blue-50 text-[#0077B5] border border-blue-200 hover:bg-blue-100'
                     : 'bg-[#0077B5] text-white hover:bg-[#006097]'
                 }`}
                 title={studentProfile?.linkedinConnected ? 'LinkedIn Profile Connected' : 'Import LinkedIn Profile'}
               >
-                <Linkedin className="w-3.5 h-3.5 fill-current" />
-                <span>{studentProfile?.linkedinConnected ? 'LinkedIn Synced' : 'Import LinkedIn'}</span>
+                <Linkedin className="w-3.5 h-3.5 fill-current shrink-0" />
+                <span className="leading-none">{studentProfile?.linkedinConnected ? 'LinkedIn Synced' : 'Import LinkedIn'}</span>
               </button>
             )}
 
@@ -222,7 +222,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-label="Notifications"
               >
                 <Bell className="w-4 h-4" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF5A5F]" />
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#FF5A5F]" />
               </button>
 
               {isNotificationsOpen && (
@@ -266,12 +266,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                     soundManager.playClick();
                     setIsUserMenuOpen(!isUserMenuOpen);
                   }}
-                  className="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-left transition-all cursor-pointer group"
+                  className="h-9 inline-flex items-center gap-2 pl-1.5 pr-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-left transition-all cursor-pointer group"
                 >
-                  <div className="w-7 h-7 rounded-lg gradient-btn-primary flex items-center justify-center text-white font-black text-xs shadow-sm">
+                  <div className="w-6 h-6 rounded-lg gradient-btn-primary flex items-center justify-center text-white font-black text-xs shadow-xs shrink-0">
                     {currentUser.name.charAt(0)}
                   </div>
-                  <div className="hidden sm:block">
+                  <div className="hidden sm:block leading-none">
                     <div className="text-xs font-bold text-slate-800 group-hover:text-slate-900 leading-tight">
                       {currentUser.name.split(' ')[0]}
                     </div>
@@ -279,7 +279,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       {gamification.level}
                     </div>
                   </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-700 ml-0.5" />
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-700 ml-0.5 shrink-0" />
                 </button>
 
                 {isUserMenuOpen && (
@@ -339,7 +339,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   soundManager.playClick();
                   onOpenSignIn();
                 }}
-                className="gradient-btn-primary px-4 py-1.5 rounded-xl font-extrabold text-xs text-white shadow-sm cursor-pointer"
+                className="gradient-btn-primary h-9 px-4 rounded-xl font-extrabold text-xs text-white shadow-sm cursor-pointer inline-flex items-center justify-center leading-none"
               >
                 Sign In
               </button>

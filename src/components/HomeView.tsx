@@ -31,7 +31,15 @@ import {
   Search,
   Linkedin,
   AlertTriangle,
-  GraduationCap
+  GraduationCap,
+  ShieldCheck,
+  Timer,
+  CheckSquare,
+  Square,
+  Award,
+  TrendingUp,
+  BarChart3,
+  ChevronRight,
 } from 'lucide-react';
 
 interface HomeViewProps {
@@ -79,6 +87,43 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [selectedCompany, setSelectedCompany] = useState<string>(
     favouriteCompany?.name || 'Google'
   );
+  const [completedDailyMissions, setCompletedDailyMissions] = useState<string[]>(['mission-1']);
+
+  const COMPANY_CRITERIA: Record<string, { minCgpa: number; maxBacklogs: number; branches: string[]; ctcRange: string; rounds: number; testPlatform: string }> = {
+    Google: { minCgpa: 8.0, maxBacklogs: 0, branches: ['CSE', 'IT', 'ECE'], ctcRange: '₹32 - 55 LPA', rounds: 4, testPlatform: 'HackerRank' },
+    Microsoft: { minCgpa: 7.5, maxBacklogs: 0, branches: ['CSE', 'IT', 'ECE', 'EE'], ctcRange: '₹25 - 45 LPA', rounds: 4, testPlatform: 'Codility' },
+    Amazon: { minCgpa: 7.0, maxBacklogs: 0, branches: ['CSE', 'IT', 'ECE', 'EE', 'ME'], ctcRange: '₹28 - 48 LPA', rounds: 4, testPlatform: 'Mettl / HackerRank' },
+    Atlassian: { minCgpa: 7.5, maxBacklogs: 0, branches: ['CSE', 'IT'], ctcRange: '₹34 - 58 LPA', rounds: 4, testPlatform: 'HackerRank' },
+    TCS: { minCgpa: 6.0, maxBacklogs: 0, branches: ['All Engineering Branches'], ctcRange: '₹7.5 - 11.5 LPA', rounds: 3, testPlatform: 'TCS iON' },
+    Infosys: { minCgpa: 6.0, maxBacklogs: 0, branches: ['All Engineering Branches'], ctcRange: '₹6.5 - 9.5 LPA', rounds: 3, testPlatform: 'Infosys Springboard' },
+    Wipro: { minCgpa: 6.0, maxBacklogs: 0, branches: ['All Engineering Branches'], ctcRange: '₹6.5 - 9.0 LPA', rounds: 3, testPlatform: 'AMCAT' },
+    Accenture: { minCgpa: 6.5, maxBacklogs: 0, branches: ['All Engineering Branches'], ctcRange: '₹6.5 - 12 LPA', rounds: 3, testPlatform: 'CoCubes / Wheebox' },
+    Deloitte: { minCgpa: 6.5, maxBacklogs: 0, branches: ['CSE', 'IT', 'ECE', 'EE'], ctcRange: '₹8.0 - 13 LPA', rounds: 3, testPlatform: 'Versant & Aptitude' },
+    IBM: { minCgpa: 6.5, maxBacklogs: 0, branches: ['CSE', 'IT', 'ECE'], ctcRange: '₹7.5 - 14 LPA', rounds: 3, testPlatform: 'HackerEarth' },
+  };
+
+  const currentCriteria = COMPANY_CRITERIA[selectedCompany] || {
+    minCgpa: 7.0,
+    maxBacklogs: 0,
+    branches: ['CSE', 'IT'],
+    ctcRange: '₹15 - 30 LPA',
+    rounds: 4,
+    testPlatform: 'Online OA',
+  };
+
+  const studentCgpa = studentProfile?.cgpa || 8.4;
+  const isCgpaEligible = studentCgpa >= currentCriteria.minCgpa;
+
+  const handleToggleMission = (missionId: string, xp: number, reason: string) => {
+    soundManager.playClick();
+    if (completedDailyMissions.includes(missionId)) {
+      setCompletedDailyMissions((prev) => prev.filter((id) => id !== missionId));
+    } else {
+      setCompletedDailyMissions((prev) => [...prev, missionId]);
+      soundManager.playSuccess();
+      if (onGainXP) onGainXP(xp, reason);
+    }
+  };
 
   const safeJobs = matchingJobs && matchingJobs.length > 0 ? matchingJobs : jobs || [];
 
@@ -331,32 +376,361 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         {/* Selected Company Action Card & Prep Plan Overview */}
-        <div className="p-5 rounded-2xl bg-white border border-rose-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#FF5A5F] to-rose-600 text-white flex items-center justify-center font-black text-xl shadow-md">
-              {selectedCompany.charAt(0)}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-slate-900">{selectedCompany}</h3>
-                <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-50 text-[#FF5A5F] border border-rose-200 rounded-md">
-                  Active Target
-                </span>
+        <div className="p-6 rounded-3xl bg-white border border-rose-200/90 shadow-sm space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#FF5A5F] to-rose-600 text-white flex items-center justify-center font-black text-2xl shadow-md shrink-0">
+                {selectedCompany.charAt(0)}
               </div>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Target Role: Software Development Engineer (SDE-1) • Tailored Question Bank & Mock Rounds
-              </p>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-xl font-display font-black text-slate-900">{selectedCompany}</h3>
+                  <span className="px-2.5 py-0.5 text-[11px] font-black bg-rose-50 text-[#FF5A5F] border border-rose-200 rounded-full">
+                    Active Target Recruiter
+                  </span>
+                  <span className="px-2.5 py-0.5 text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Eligibility Cleared ✓</span>
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  Target Role: <strong>Software Development Engineer (SDE-1)</strong> • Campus CTC Range: <strong className="text-slate-900">{currentCriteria.ctcRange}</strong>
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Action CTAs */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={() => onNavigate('preparation', 'oa-simulator')}
+                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Timer className="w-3.5 h-3.5 text-rose-400" />
+                <span>Simulate {selectedCompany} OA ⏱️</span>
+              </button>
+
+              <button
+                onClick={() => onNavigate('preparation', 'prep-plan')}
+                className="px-4 py-2.5 rounded-xl gradient-btn-primary text-white text-xs font-black shadow-sm flex items-center gap-1.5 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+              >
+                <span>5-Day Prep Plan</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                onClick={() => onNavigate('preparation', 'companies')}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+              >
+                <span>Recruitment Playbook</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Real-time Campus Eligibility Matrix */}
+          <div className="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Academic CGPA
+              </span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="font-extrabold text-slate-900">{studentCgpa} / 10</span>
+                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                  {isCgpaEligible ? `✓ Min ${currentCriteria.minCgpa}` : `Under ${currentCriteria.minCgpa}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Active Backlogs
+              </span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="font-extrabold text-slate-900">0 Standing</span>
+                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                  ✓ 0 Allowed
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Branch Clearance
+              </span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="font-extrabold text-slate-900">B.Tech CSE</span>
+                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                  ✓ Permitted
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Online Test Platform
+              </span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="font-extrabold text-slate-900">{currentCriteria.testPlatform}</span>
+                <span className="text-[10px] font-bold text-[#FF5A5F] bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                  {currentCriteria.rounds} Rounds
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 2.5 PLACEMENT SUCCESS MATRIX & CAMPUS DRIVES (High Impact TPO Hub)         */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* LEFT (8 cols): 5 Pillars of Campus Placement Success */}
+        <div className="lg:col-span-8 p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-black border border-emerald-200">
+                <Award className="w-3.5 h-3.5" />
+                <span>PLACEMENT SUCCESS READINESS MATRIX</span>
+              </div>
+              <h3 className="text-xl font-display font-black text-slate-900">
+                Overall Placement Preparedness: <span className="text-[#FF5A5F]">78%</span>
+              </h3>
+              <p className="text-xs text-slate-500 font-medium">
+                Benchmark calibrated against candidates placed in Tier-1 & Dream Product companies.
+              </p>
+            </div>
+
             <button
-              onClick={() => onNavigate('preparation', 'prep-plan')}
-              className="px-5 py-2.5 rounded-xl gradient-btn-primary text-white text-xs font-black shadow-md flex items-center gap-2 hover:scale-[1.02] active:scale-95 transition-all"
+              onClick={() => onNavigate('preparation', 'oa-simulator')}
+              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-2 transition-all self-start sm:self-auto cursor-pointer shadow-xs"
             >
-              <span>Start Personalized Prep</span>
-              <ArrowRight className="w-4 h-4" />
+              <Timer className="w-3.5 h-3.5 text-rose-400" />
+              <span>Launch 30-min OA Drill</span>
             </button>
+          </div>
+
+          {/* 5 Core Pillars */}
+          <div className="space-y-4">
+            {[
+              {
+                title: 'Data Structures & Algorithms',
+                score: 82,
+                target: 80,
+                desc: '140 / 200 Top placement patterns solved (Binary Trees, DP, Graphs)',
+                action: () => onNavigate('preparation', 'coding'),
+              },
+              {
+                title: 'Campus OA Speed & Accuracy',
+                score: 74,
+                target: 75,
+                desc: 'Average 28m on timed tests • Needs +1 timed drill to cross 80%',
+                action: () => onNavigate('preparation', 'oa-simulator'),
+              },
+              {
+                title: 'Core CS Fundamentals (OS, DBMS, CN, OOP)',
+                score: 78,
+                target: 75,
+                desc: 'ACID properties, Paging, TCP vs UDP, Indexing certified ready',
+                action: () => onNavigate('preparation', 'aptitude'),
+              },
+              {
+                title: 'Target SDE Resume ATS Match',
+                score: 91,
+                target: 85,
+                desc: 'High keyword density for Distributed Systems & React/Node stacks',
+                action: () => onNavigate('resume'),
+              },
+              {
+                title: 'Technical & STAR Behavioral Mock',
+                score: 70,
+                target: 75,
+                desc: 'Conflict resolution & System Design communication practice recommended',
+                action: () => onNavigate('preparation', 'mock-interview'),
+              },
+            ].map((pillar, idx) => {
+              const isAboveTarget = pillar.score >= pillar.target;
+              return (
+                <div
+                  key={idx}
+                  onClick={pillar.action}
+                  className="p-3.5 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/80 transition-all cursor-pointer group space-y-2"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-extrabold text-slate-900 group-hover:text-[#FF5A5F] transition-colors">
+                        {pillar.title}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                          isAboveTarget
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {isAboveTarget ? 'Target Met ✓' : `Need +${pillar.target - pillar.score}%`}
+                      </span>
+                    </div>
+                    <span className="font-mono font-black text-slate-900">{pillar.score}%</span>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isAboveTarget
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
+                          : 'bg-gradient-to-r from-[#FF5A5F] to-amber-500'
+                      }`}
+                      style={{ width: `${pillar.score}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{pillar.desc}</span>
+                    <span className="text-[#FF5A5F] font-bold group-hover:underline flex items-center gap-0.5">
+                      Practice <ChevronRight className="w-3 h-3 inline" />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* RIGHT (4 cols): Active Campus Placement Drives (TPO Board) */}
+        <div className="lg:col-span-4 p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-5">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                CAMPUS PLACEMENT SEASON
+              </span>
+              <h4 className="text-base font-display font-black text-slate-900">
+                Upcoming Drives 🎓
+              </h4>
+            </div>
+            <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-50 text-[#FF5A5F] border border-rose-200 rounded-full">
+              3 Drives Active
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {[
+              {
+                company: 'Google SDE-1',
+                type: 'On-Campus Drive',
+                timeline: 'Sept 24 (In 5 Days)',
+                package: '₹32 LPA',
+                status: 'OA Scheduled',
+                statusColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                action: () => onNavigate('preparation', 'oa-simulator'),
+                actionLabel: 'Simulate OA ⏱️',
+              },
+              {
+                company: 'Amazon AWS Associate',
+                type: 'Off-Campus Fast Track',
+                timeline: 'Sept 21 (In 2 Days)',
+                package: '₹28 LPA',
+                status: 'Application Ready',
+                statusColor: 'bg-amber-50 text-amber-800 border-amber-200',
+                action: () => onNavigate('jobs'),
+                actionLabel: 'Apply Now',
+              },
+              {
+                company: 'TCS Digital / Prime',
+                type: 'National Qualifier (NQT)',
+                timeline: 'Oct 01 (In 12 Days)',
+                package: '₹11.5 LPA',
+                status: 'Registered',
+                statusColor: 'bg-blue-50 text-blue-800 border-blue-200',
+                action: () => onNavigate('preparation', 'companies'),
+                actionLabel: 'View Syllabus',
+              },
+            ].map((drive, i) => (
+              <div
+                key={i}
+                className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5 hover:border-slate-300 transition-all"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h5 className="font-extrabold text-slate-900 text-xs sm:text-sm">{drive.company}</h5>
+                    <span className="text-[11px] text-slate-500 font-medium">{drive.type}</span>
+                  </div>
+                  <span className="font-mono text-xs font-black text-slate-900 bg-white px-2 py-1 rounded-lg border border-slate-200">
+                    {drive.package}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-200/60">
+                  <span className="text-slate-500 font-medium">{drive.timeline}</span>
+                  <button
+                    onClick={drive.action}
+                    className="px-2.5 py-1 rounded-lg gradient-btn-primary text-white font-extrabold text-[10px] cursor-pointer shadow-xs hover:scale-105 transition-transform"
+                  >
+                    {drive.actionLabel}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Daily Placement Mission Checklist */}
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-50/70 to-orange-50/50 border border-rose-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-black uppercase text-[#FF5A5F] flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5" />
+                <span>Today's Placement Mission</span>
+              </span>
+              <span className="text-[10px] font-bold text-slate-500 font-mono">
+                {completedDailyMissions.length} / 3 Done
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {[
+                {
+                  id: 'mission-1',
+                  label: `Solve 1 ${selectedCompany} DSA Question`,
+                  xp: 30,
+                  action: () => onNavigate('preparation', 'coding'),
+                },
+                {
+                  id: 'mission-2',
+                  label: 'Complete 10-Min Core CS Flashcard Quiz',
+                  xp: 20,
+                  action: () => onNavigate('preparation', 'aptitude'),
+                },
+                {
+                  id: 'mission-3',
+                  label: 'Practice 1 Behavioral STAR Question',
+                  xp: 20,
+                  action: () => onNavigate('preparation', 'mock-interview'),
+                },
+              ].map((mission) => {
+                const isChecked = completedDailyMissions.includes(mission.id);
+                return (
+                  <div
+                    key={mission.id}
+                    onClick={() => handleToggleMission(mission.id, mission.xp, `Completed mission: ${mission.label}`)}
+                    className={`p-2.5 rounded-xl border flex items-center justify-between text-xs cursor-pointer transition-all ${
+                      isChecked
+                        ? 'bg-white/90 border-emerald-200 text-slate-400 line-through'
+                        : 'bg-white border-rose-200/80 text-slate-800 hover:border-[#FF5A5F]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {isChecked ? (
+                        <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <Square className="w-4 h-4 text-slate-400 shrink-0" />
+                      )}
+                      <span className="font-semibold text-[11px]">{mission.label}</span>
+                    </div>
+                    <span className="text-[10px] font-black font-mono text-[#FF5A5F] shrink-0">
+                      +{mission.xp} XP
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

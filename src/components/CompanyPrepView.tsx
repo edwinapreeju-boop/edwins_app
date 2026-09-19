@@ -16,6 +16,10 @@ import {
   Zap,
   Bot,
   ExternalLink,
+  ShieldCheck,
+  AlertCircle,
+  Briefcase,
+  Layers,
 } from 'lucide-react';
 import { CompanyProfile } from '../types';
 import { COMPANY_PROFILES } from '../data/placemateData';
@@ -25,21 +29,26 @@ import { EmptyStateIllustration } from './illustrations/FeatureIllustrations';
 interface CompanyPrepViewProps {
   onPracticeProblem?: (title: string) => void;
   onNavigateToPractice?: () => void;
+  onNavigateToMock?: () => void;
+  onNavigateToOA?: () => void;
 }
 
 interface CompanyStyleConfig {
   gradient: string;
-  borderColor: string;
-  activeBorder: string;
   badgeBg: string;
   badgeText: string;
+  borderActive: string;
   btnGradient: string;
   skills: string[];
+  packageRange: string;
+  eligibilityCutoff: string;
 }
 
 export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
   onPracticeProblem,
   onNavigateToPractice,
+  onNavigateToMock,
+  onNavigateToOA,
 }) => {
   const [selectedCompany, setSelectedCompany] = useState<CompanyProfile>(COMPANY_PROFILES[0]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,55 +58,60 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
     switch (id) {
       case 'google':
         return {
-          gradient: 'from-cyan-500 to-blue-600',
-          borderColor: 'border-cyan-500/30',
-          activeBorder: 'border-cyan-400 shadow-[0_0_25px_rgba(6,182,212,0.35)]',
-          badgeBg: 'bg-cyan-500/20',
-          badgeText: 'text-cyan-300',
-          btnGradient: 'gradient-btn-cyan text-white',
-          skills: ['Graph BFS/DFS', 'Dynamic Programming', 'Trie', 'Topological Sort'],
+          gradient: 'from-blue-50 to-cyan-50',
+          badgeBg: 'bg-blue-50',
+          badgeText: 'text-blue-700 border-blue-200',
+          borderActive: 'border-blue-500 ring-2 ring-blue-100',
+          btnGradient: 'gradient-btn-primary text-white',
+          skills: ['Graph BFS/DFS', 'Dynamic Programming', 'Trie Trees', 'Topological Sort'],
+          packageRange: '₹32 - 55 LPA',
+          eligibilityCutoff: '8.0+ CGPA • 0 Backlogs',
         };
       case 'amazon':
         return {
-          gradient: 'from-amber-500 to-orange-500',
-          borderColor: 'border-amber-500/30',
-          activeBorder: 'border-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.35)]',
-          badgeBg: 'bg-amber-500/20',
-          badgeText: 'text-amber-300',
-          btnGradient: 'gradient-btn-orange text-white',
+          gradient: 'from-amber-50 to-orange-50',
+          badgeBg: 'bg-amber-50',
+          badgeText: 'text-amber-800 border-amber-200',
+          borderActive: 'border-amber-500 ring-2 ring-amber-100',
+          btnGradient: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white',
           skills: ['Priority Queues', 'BFS Grids', '16 Leadership Principles', 'OOP Design'],
+          packageRange: '₹28 - 48 LPA',
+          eligibilityCutoff: '7.0+ CGPA • 0 Backlogs',
         };
       case 'microsoft':
         return {
-          gradient: 'from-teal-400 to-sky-500',
-          borderColor: 'border-teal-500/30',
-          activeBorder: 'border-teal-400 shadow-[0_0_25px_rgba(20,184,166,0.35)]',
-          badgeBg: 'bg-teal-500/20',
-          badgeText: 'text-teal-300',
-          btnGradient: 'bg-gradient-to-r from-teal-500 to-sky-600 text-white shadow-teal-500/25',
-          skills: ['Binary Search Trees', 'Linked Lists', 'OOP Architecture', 'OS Virtual Memory'],
+          gradient: 'from-teal-50 to-sky-50',
+          badgeBg: 'bg-teal-50',
+          badgeText: 'text-teal-800 border-teal-200',
+          borderActive: 'border-teal-500 ring-2 ring-teal-100',
+          btnGradient: 'bg-gradient-to-r from-teal-600 to-sky-600 text-white',
+          skills: ['Binary Search Trees', 'Linked Lists', 'System Threading', 'Virtual Memory'],
+          packageRange: '₹25 - 45 LPA',
+          eligibilityCutoff: '7.5+ CGPA • 0 Backlogs',
         };
       case 'atlassian':
         return {
-          gradient: 'from-blue-600 to-indigo-600',
-          borderColor: 'border-indigo-500/30',
-          activeBorder: 'border-indigo-400 shadow-[0_0_25px_rgba(99,102,241,0.35)]',
-          badgeBg: 'bg-indigo-500/20',
-          badgeText: 'text-indigo-300',
-          btnGradient: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-indigo-500/25',
+          gradient: 'from-indigo-50 to-blue-50',
+          badgeBg: 'bg-indigo-50',
+          badgeText: 'text-indigo-800 border-indigo-200',
+          borderActive: 'border-indigo-500 ring-2 ring-indigo-100',
+          btnGradient: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white',
           skills: ['Rate Limiters', 'Graph Shortest Paths', 'Concurrency', 'Code Craftsmanship'],
+          packageRange: '₹34 - 58 LPA',
+          eligibilityCutoff: '7.5+ CGPA • 0 Backlogs',
         };
       case 'tcs':
       case 'infosys':
       default:
         return {
-          gradient: 'from-purple-500 to-pink-500',
-          borderColor: 'border-purple-500/30',
-          activeBorder: 'border-pink-400 shadow-[0_0_25px_rgba(236,72,153,0.35)]',
-          badgeBg: 'bg-purple-500/20',
-          badgeText: 'text-purple-300',
+          gradient: 'from-rose-50 to-orange-50',
+          badgeBg: 'bg-rose-50',
+          badgeText: 'text-[#FF5A5F] border-rose-200',
+          borderActive: 'border-[#FF5A5F] ring-2 ring-rose-100',
           btnGradient: 'gradient-btn-primary text-white',
           skills: ['Speed Quantitative', 'SQL Joins & ACID', 'Array Rotations', 'OOP Fundamentals'],
+          packageRange: '₹7.5 - 11.5 LPA',
+          eligibilityCutoff: '6.0+ CGPA • 60% in 10th/12th',
         };
     }
   };
@@ -109,54 +123,55 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
   const selectedStyles = getCompanyStyles(selectedCompany.id);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="space-y-8 animate-in fade-in duration-200">
       {/* Header Banner */}
-      <div className="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-40 bg-gradient-to-l from-blue-600/15 via-purple-600/15 to-transparent blur-2xl pointer-events-none" />
-        <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 border border-white/10 text-cyan-300 text-xs font-bold mb-2">
-            <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Targeted Campus Recruitment Blueprints</span>
+      <div className="p-6 sm:p-8 rounded-3xl bg-white border border-rose-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-rose-100/40 via-orange-100/30 to-transparent rounded-full blur-3xl pointer-events-none" />
+        
+        <div className="relative z-10 space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-[#FF5A5F] text-xs font-black">
+            <Building2 className="w-3.5 h-3.5" />
+            <span>CAMPUS RECRUITMENT BLUEPRINTS</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-display font-black text-slate-900 tracking-tight">
             Company Placement Playbooks 🏢
           </h2>
-          <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl">
-            Crack tier-1 hiring rounds with company-specific OA question patterns, syllabus weightages, and verified candidate interview transcripts.
+          <p className="text-slate-600 text-xs sm:text-sm max-w-2xl font-medium leading-relaxed">
+            Crack tier-1 hiring rounds with company-specific OA question patterns, test cutoffs, interview transcripts, and vetted preparation roadmaps.
           </p>
         </div>
 
         {/* Quick Search */}
-        <div className="relative min-w-[240px] z-10">
+        <div className="relative min-w-[260px] z-10">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search Google, Amazon, TCS..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#070B12]/90 border border-white/10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-colors"
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5A5F] focus:bg-white transition-all shadow-xs"
           />
         </div>
       </div>
 
-      {/* VIBRANT COMPANY CARDS GRID WITH DISTINCT ACCENT COLORS */}
+      {/* VIBRANT COMPANY CARDS GRID */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-cyan-400" />
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#FF5A5F]" />
             <span>Select Company to Explore Roadmap</span>
           </h3>
-          <span className="text-xs text-slate-400 font-mono">
+          <span className="text-xs text-slate-500 font-bold font-mono">
             {filteredCompanies.length} Recruiters Available
           </span>
         </div>
 
         {filteredCompanies.length === 0 ? (
-          <div className="glass-card rounded-3xl p-10 text-center space-y-4 border border-white/10">
+          <div className="p-10 rounded-3xl bg-white border border-slate-200 text-center space-y-4 shadow-sm">
             <EmptyStateIllustration className="w-48 h-auto mx-auto" />
-            <h4 className="text-white font-bold text-lg">No matching company playbooks found</h4>
-            <p className="text-slate-400 text-xs sm:text-sm max-w-sm mx-auto">
-              We couldn't find any recruitment blueprints matching "{searchQuery}". Try searching for Google, Amazon, Microsoft, or TCS.
+            <h4 className="text-slate-900 font-bold text-lg">No matching company playbooks found</h4>
+            <p className="text-slate-500 text-xs sm:text-sm max-w-sm mx-auto">
+              We couldn't find any blueprints matching "{searchQuery}". Try searching for Google, Amazon, Microsoft, or TCS.
             </p>
             <button
               onClick={() => setSearchQuery('')}
@@ -168,136 +183,159 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredCompanies.map((comp) => {
-            const styles = getCompanyStyles(comp.id);
-            const isSelected = comp.id === selectedCompany.id;
+              const styles = getCompanyStyles(comp.id);
+              const isSelected = comp.id === selectedCompany.id;
 
-            return (
-              <div
-                key={comp.id}
-                onClick={() => {
-                  soundManager.playClick();
-                  setSelectedCompany(comp);
-                }}
-                className={`p-6 rounded-3xl border transition-all duration-300 cursor-pointer flex flex-col justify-between group relative ${
-                  isSelected
-                    ? `bg-gradient-to-b from-[#131C32] via-[#101728] to-[#0A0F1D] ${styles.activeBorder} -translate-y-1`
-                    : `bg-[#0E1626]/90 hover:bg-[#111A2E] ${styles.borderColor} hover:border-white/30 shadow-lg`
-                }`}
-              >
-                <div>
-                  {/* Top Bar: Logo, Name & Difficulty */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-[#070B12] border border-white/10 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform shadow-md">
-                        {comp.logo}
+              return (
+                <div
+                  key={comp.id}
+                  onClick={() => {
+                    soundManager.playClick();
+                    setSelectedCompany(comp);
+                  }}
+                  className={`p-6 rounded-3xl border transition-all duration-300 cursor-pointer flex flex-col justify-between group relative bg-white shadow-sm hover:shadow-md ${
+                    isSelected
+                      ? `${styles.borderActive} shadow-md`
+                      : 'border-slate-200/90 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    {/* Top Bar: Logo, Name & Difficulty */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform shadow-xs">
+                          {comp.logo}
+                        </div>
+                        <div>
+                          <h4 className="font-display font-black text-base text-slate-900 group-hover:text-[#FF5A5F] transition-colors">
+                            {comp.name}
+                          </h4>
+                          <span className="text-xs text-slate-500 font-semibold line-clamp-1">
+                            {comp.roleTitle}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <h4 className="font-display font-black text-lg text-white group-hover:text-cyan-300 transition-colors">
-                          {comp.name}
-                        </h4>
-                        <span className="text-xs text-slate-400 font-semibold line-clamp-1">
-                          {comp.roleTitle}
-                        </span>
-                      </div>
+
+                      <span
+                        className={`text-[10px] font-black px-2.5 py-1 rounded-full border ${styles.badgeBg} ${styles.badgeText}`}
+                      >
+                        {comp.difficulty}
+                      </span>
                     </div>
 
-                    <span
-                      className={`text-[10px] font-black px-2.5 py-1 rounded-full border border-white/10 ${styles.badgeBg} ${styles.badgeText}`}
+                    {/* CTC & Eligibility Badges */}
+                    <div className="flex items-center justify-between text-[11px] font-bold py-1.5 px-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <span className="text-slate-600">CTC: <strong className="text-slate-900">{styles.packageRange}</strong></span>
+                      <span className="text-emerald-700">{styles.eligibilityCutoff}</span>
+                    </div>
+
+                    {/* Required Skills Chips */}
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Focus Areas
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {styles.skills.map((skill, i) => (
+                          <span
+                            key={i}
+                            className="text-[10px] px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Action */}
+                  <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="text-[11px] text-slate-500 font-medium">
+                      {comp.hiringProcess.length} Rounds • {comp.examPattern.duration}
+                    </div>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        soundManager.playClick();
+                        setSelectedCompany(comp);
+                        const dossierEl = document.getElementById('company-dossier-section');
+                        dossierEl?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl gradient-btn-primary text-white text-xs font-bold flex items-center gap-1 cursor-pointer shadow-xs hover:shadow transition-all"
                     >
-                      {comp.difficulty}
-                    </span>
-                  </div>
-
-                  {/* Required Skills Chips */}
-                  <div className="my-3 space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Required Skills
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {styles.skills.map((skill, i) => (
-                        <span
-                          key={i}
-                          className="text-[10px] px-2.5 py-0.5 rounded-lg bg-white/[0.04] text-slate-300 border border-white/5 font-medium"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
+                      <span>Explore Dossier</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-
-                {/* Bottom Action: "Prepare with AI →" Button */}
-                <div className="pt-4 border-t border-white/5 flex items-center justify-between gap-3">
-                  <div className="text-[11px] text-slate-400 font-mono">
-                    {comp.hiringProcess.length} Rounds • {comp.examPattern.duration}
-                  </div>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      soundManager.playClick();
-                      setSelectedCompany(comp);
-                      const dossierEl = document.getElementById('company-dossier-section');
-                      dossierEl?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md transition-all transform hover:scale-105 ${styles.btnGradient}`}
-                  >
-                    <span>Prepare with AI</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
         )}
       </div>
 
       {/* DETAILED COMPANY DOSSIER & HIRING BLUEPRINT */}
       <div
         id="company-dossier-section"
-        className="glass-card rounded-3xl border border-white/10 shadow-2xl overflow-hidden pt-2"
+        className="rounded-3xl border border-slate-200 bg-white shadow-md overflow-hidden"
       >
         {/* Company Header Card */}
-        <div className="p-6 sm:p-8 bg-gradient-to-r from-[#0F172A] via-[#111C35] to-[#0A0F1D] border-b border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="p-6 sm:p-8 bg-gradient-to-r from-slate-50 via-white to-rose-50/30 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#070B12] border border-white/10 flex items-center justify-center text-4xl shadow-inner">
+            <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-4xl shadow-sm">
               {selectedCompany.logo}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xl sm:text-2xl font-black text-white font-display">
-                  {selectedCompany.name} Dossier
+                <h3 className="text-xl sm:text-2xl font-black text-slate-900 font-display">
+                  {selectedCompany.name} Recruitment Blueprint
                 </h3>
                 <span
-                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold border border-white/10 ${selectedStyles.badgeBg} ${selectedStyles.badgeText}`}
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${selectedStyles.badgeBg} ${selectedStyles.badgeText}`}
                 >
                   {selectedCompany.difficulty}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-300 mt-0.5 font-medium">
-                Primary Campus Role: {selectedCompany.roleTitle}
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5 font-medium">
+                Primary Campus Role: <strong>{selectedCompany.roleTitle}</strong> • Typical Package: <strong>{selectedStyles.packageRange}</strong>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-[#070B12] border border-white/5 text-right">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase">Exam Platform</span>
-              <p className="text-xs font-bold text-slate-200 mt-0.5">{selectedCompany.examPattern.platform}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-[#070B12] border border-white/5 text-right">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase">Typical Test Duration</span>
-              <p className="text-xs font-bold text-cyan-400 mt-0.5">{selectedCompany.examPattern.duration}</p>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onNavigateToOA && (
+              <button
+                onClick={() => {
+                  soundManager.playClick();
+                  onNavigateToOA();
+                }}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-slate-800 transition-colors shadow-xs"
+              >
+                <Clock className="w-3.5 h-3.5 text-rose-400" />
+                <span>Simulate {selectedCompany.name} OA</span>
+              </button>
+            )}
+
+            {onNavigateToMock && (
+              <button
+                onClick={() => {
+                  soundManager.playClick();
+                  onNavigateToMock();
+                }}
+                className="px-4 py-2 rounded-xl gradient-btn-primary text-white text-xs font-bold flex items-center gap-1.5 shadow-xs hover:scale-105 transition-all"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                <span>AI Mock Interview</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Navigation Tabs for Dossier */}
-        <div className="px-6 border-b border-white/10 flex items-center gap-4 overflow-x-auto bg-[#070B12]/80">
+        <div className="px-6 border-b border-slate-200 flex items-center gap-2 overflow-x-auto bg-slate-50/70">
           {[
             { id: 'hiring', label: 'Hiring Process', icon: UserCheck },
-            { id: 'exam', label: 'Exam Pattern', icon: Clock },
+            { id: 'exam', label: 'Exam Pattern & OA', icon: Clock },
             { id: 'coding', label: 'Top Coding Questions', icon: Code2 },
             { id: 'experiences', label: 'Interview Experiences', icon: MessageSquare },
             { id: 'syllabus', label: 'Syllabus Breakdown', icon: PieChart },
@@ -311,10 +349,10 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
                   soundManager.playClick();
                   setActiveTab(tab.id as any);
                 }}
-                className={`py-3.5 text-xs font-bold flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer transition-all ${
+                className={`py-3 px-3 text-xs font-bold flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer transition-all ${
                   isActive
-                    ? 'border-cyan-400 text-cyan-400'
-                    : 'border-transparent text-slate-400 hover:text-white'
+                    ? 'border-[#FF5A5F] text-[#FF5A5F] bg-white'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -329,23 +367,23 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
           {/* Tab 1: Hiring Process */}
           {activeTab === 'hiring' && (
             <div className="space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
                 Official Campus Recruitment Funnel
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {selectedCompany.hiringProcess.map((step, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-2xl bg-[#070B12] border border-white/5 space-y-2 relative overflow-hidden"
+                    className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2 relative overflow-hidden"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-lg border border-cyan-500/20">
+                      <span className="text-xs font-mono font-bold text-[#FF5A5F] bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">
                         Round {idx + 1}
                       </span>
                       <span className="text-xs text-slate-400 font-medium">{step.duration}</span>
                     </div>
-                    <h5 className="font-bold text-sm sm:text-base text-white">{step.roundName}</h5>
-                    <p className="text-xs text-slate-300 leading-relaxed">{step.description}</p>
+                    <h5 className="font-bold text-sm sm:text-base text-slate-900">{step.roundName}</h5>
+                    <p className="text-xs text-slate-600 leading-relaxed">{step.description}</p>
                   </div>
                 ))}
               </div>
@@ -355,37 +393,37 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
           {/* Tab 2: Exam Pattern */}
           {activeTab === 'exam' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-[#070B12] border border-white/5 flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs font-semibold text-slate-700">
                 <div>
-                  <span className="text-slate-400">Total Duration:</span>{' '}
-                  <strong className="text-white">{selectedCompany.examPattern.duration}</strong>
+                  <span className="text-slate-500">Total Duration:</span>{' '}
+                  <strong className="text-slate-900">{selectedCompany.examPattern.duration}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-400">Online Platform:</span>{' '}
-                  <strong className="text-cyan-400">{selectedCompany.examPattern.platform}</strong>
+                  <span className="text-slate-500">Platform:</span>{' '}
+                  <strong className="text-[#FF5A5F]">{selectedCompany.examPattern.platform}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-400">Negative Marking:</span>{' '}
-                  <strong className="text-amber-400">{selectedCompany.examPattern.negativeMarking}</strong>
+                  <span className="text-slate-500">Negative Marking:</span>{' '}
+                  <strong className="text-amber-700">{selectedCompany.examPattern.negativeMarking}</strong>
                 </div>
               </div>
 
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 pt-2">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 pt-2">
                 Section-by-Section Breakdown
               </h4>
               <div className="space-y-2.5">
                 {selectedCompany.examPattern.sections.map((sec, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-2xl bg-[#070B12] border border-white/5 flex items-center justify-between text-xs sm:text-sm"
+                    className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between text-xs sm:text-sm"
                   >
                     <div className="space-y-0.5">
-                      <h5 className="font-bold text-white">{sec.sectionName}</h5>
-                      <span className="text-xs text-slate-400">{sec.questions} Questions</span>
+                      <h5 className="font-bold text-slate-900">{sec.sectionName}</h5>
+                      <span className="text-xs text-slate-500">{sec.questions} Questions</span>
                     </div>
                     <div className="text-right">
-                      <span className="text-cyan-400 font-mono font-bold">{sec.duration}</span>
-                      <div className="text-[10px] text-slate-400 font-medium">Allocated Time</div>
+                      <span className="text-[#FF5A5F] font-mono font-bold">{sec.duration}</span>
+                      <div className="text-[10px] text-slate-400 font-medium">Time Limit</div>
                     </div>
                   </div>
                 ))}
@@ -396,34 +434,34 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
           {/* Tab 3: Frequently Asked Coding Questions */}
           {activeTab === 'coding' && (
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
                 Frequently Repeated in {selectedCompany.name} Technical Rounds
               </h4>
               <div className="space-y-2.5">
                 {selectedCompany.frequentCodingQuestions.map((q, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-2xl bg-[#070B12] hover:bg-slate-850 border border-white/5 flex items-center justify-between text-xs sm:text-sm transition-all"
+                    className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-[#FF5A5F]/40 flex items-center justify-between text-xs sm:text-sm transition-all"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <h5 className="font-bold text-white">{q.title}</h5>
+                        <h5 className="font-bold text-slate-900">{q.title}</h5>
                         <span
                           className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
                             q.difficulty === 'Easy'
-                              ? 'bg-emerald-500/20 text-emerald-300'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : q.difficulty === 'Medium'
-                              ? 'bg-amber-500/20 text-amber-300'
-                              : 'bg-rose-500/20 text-rose-300'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
                           }`}
                         >
                           {q.difficulty}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                      <div className="text-[11px] text-slate-500 flex items-center gap-2">
                         <span>Category: {q.category}</span>
                         <span>•</span>
-                        <span className="text-cyan-400 font-semibold">{q.frequency} of campus tests</span>
+                        <span className="text-slate-700 font-semibold">{q.frequency} of campus tests</span>
                       </div>
                     </div>
 
@@ -433,9 +471,9 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
                         if (onPracticeProblem) onPracticeProblem(q.title);
                         if (onNavigateToPractice) onNavigateToPractice();
                       }}
-                      className="px-3.5 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                     >
-                      <span>Practice in IDE</span>
+                      <span>Solve in IDE</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -447,31 +485,31 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
           {/* Tab 4: Verified Interview Experiences */}
           {activeTab === 'experiences' && (
             <div className="space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
                 Verified Candidate Interview Logs
               </h4>
               <div className="space-y-4">
                 {selectedCompany.interviewExperiences.map((exp, idx) => (
                   <div
                     key={idx}
-                    className="p-5 rounded-2xl bg-[#070B12] border border-white/5 space-y-3"
+                    className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <h5 className="font-bold text-white text-sm sm:text-base">{exp.candidateName}</h5>
-                        <span className="text-xs text-cyan-300 font-medium">{exp.role} • {exp.batchYear}</span>
+                        <h5 className="font-bold text-slate-900 text-sm sm:text-base">{exp.candidateName}</h5>
+                        <span className="text-xs text-slate-500 font-medium">{exp.role} • {exp.batchYear}</span>
                       </div>
-                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 self-start sm:self-auto">
+                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
                         {exp.verdict}
                       </span>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed italic">
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed italic">
                       "{exp.summary}"
                     </p>
 
-                    <div className="p-3 rounded-xl bg-white/[0.03] border border-white/5 text-xs text-slate-300">
-                      <strong className="text-amber-400 block mb-1">Candidate Pro-Tip:</strong>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                      <strong className="text-slate-900 block mb-1">Candidate Pro-Tip:</strong>
                       {exp.tips}
                     </div>
                   </div>
@@ -483,22 +521,22 @@ export const CompanyPrepView: React.FC<CompanyPrepViewProps> = ({
           {/* Tab 5: Syllabus Weightage Breakdown */}
           {activeTab === 'syllabus' && (
             <div className="space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
                 Topic Weightage in Online Assessments
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {selectedCompany.syllabusWeightage.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-2xl bg-[#070B12] border border-white/5 space-y-2"
+                    className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2"
                   >
                     <div className="flex items-center justify-between text-xs font-bold">
-                      <span className="text-white">{item.topic}</span>
-                      <span className="text-cyan-400 font-mono">{item.weightage}%</span>
+                      <span className="text-slate-900">{item.topic}</span>
+                      <span className="text-[#FF5A5F] font-mono">{item.weightage}%</span>
                     </div>
-                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-full"
+                        className="h-full bg-gradient-to-r from-rose-500 to-orange-500 rounded-full"
                         style={{ width: `${item.weightage * 2.5}%` }}
                       />
                     </div>

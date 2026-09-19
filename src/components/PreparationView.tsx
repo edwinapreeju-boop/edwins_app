@@ -8,6 +8,7 @@ import { CompanyPrepView } from './CompanyPrepView';
 import { RoadmapView } from './RoadmapView';
 import { SkillRetentionSection } from './SkillRetentionSection';
 import { InterviewPrepPlanSection } from './InterviewPrepPlanSection';
+import { OASimulatorView } from './OASimulatorView';
 import {
   Code2,
   Brain,
@@ -18,6 +19,7 @@ import {
   RotateCcw,
   Sparkles,
   Zap,
+  Timer,
 } from 'lucide-react';
 
 interface PreparationViewProps {
@@ -29,6 +31,7 @@ interface PreparationViewProps {
 
 export type PrepSubTab =
   | 'coding'
+  | 'oa-simulator'
   | 'aptitude'
   | 'mock-interview'
   | 'retention'
@@ -54,6 +57,7 @@ export const PreparationView: React.FC<PreparationViewProps> = ({
 
   const tabs: Array<{ id: PrepSubTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'coding', label: 'Coding & DSA', icon: Code2 },
+    { id: 'oa-simulator', label: 'Campus OA Simulator ⏱️', icon: Timer },
     { id: 'aptitude', label: 'Aptitude & Speed', icon: Zap },
     { id: 'mock-interview', label: 'AI Mock Interview', icon: Mic },
     { id: 'retention', label: 'Skill Retention', icon: RotateCcw },
@@ -112,6 +116,10 @@ export const PreparationView: React.FC<PreparationViewProps> = ({
           <CodingPracticeView onGainXP={onGainXP} onBoostReadiness={onBoostReadiness} />
         )}
 
+        {activeTab === 'oa-simulator' && (
+          <OASimulatorView onGainXP={onGainXP} onBoostReadiness={onBoostReadiness} />
+        )}
+
         {activeTab === 'aptitude' && (
           <AptitudeQuizView onGainXP={onGainXP} />
         )}
@@ -139,6 +147,8 @@ export const PreparationView: React.FC<PreparationViewProps> = ({
         {activeTab === 'companies' && (
           <CompanyPrepView
             onNavigateToPractice={() => setActiveTab('coding')}
+            onNavigateToMock={() => setActiveTab('mock-interview')}
+            onNavigateToOA={() => setActiveTab('oa-simulator')}
           />
         )}
 

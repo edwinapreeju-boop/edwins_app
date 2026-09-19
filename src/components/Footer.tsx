@@ -279,7 +279,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         {/* Bottom Bar with Back to Top */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-medium">
-          <p>© 2026 AI Placement Buddy. Your AI-powered buddy for placement success 🚀</p>
+          <p>© 2026 AI Placement Buddy. All rights reserved.</p>
 
           <button
             onClick={scrollToTop}

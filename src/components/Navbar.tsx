@@ -105,9 +105,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   AGENT
                 </span>
               </div>
-              <p className="text-[10px] text-slate-500 font-medium tracking-wide hidden sm:block">
-                Your AI-powered buddy for placement success 🚀
-              </p>
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 {
   "name": "AI Placement Buddy",
-  "description": "AI Placement Buddy – Your AI-powered buddy for placement success. Featuring AI resume analysis, live mock interviews, coding practice, company preparation playbooks, and gamified progress.",
+  "description": "AI Placement Buddy. Prepare smarter, practice better, and get ready for campus placements and technical interviews with AI-driven guidance.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

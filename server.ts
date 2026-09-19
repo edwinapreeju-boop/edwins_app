@@ -842,7 +842,28 @@ const handleLinkedInOAuthCallback = async (req: express.Request, res: express.Re
 
   // If user declined or OAuth provider reported an error
   if (error || !code) {
-    const friendlyError = (error_description as string) || (error as string) || 'LinkedIn authorization was cancelled or denied.';
+    const rawDesc = String(error_description || error || '');
+    const isUserCancelled =
+      rawDesc.toLowerCase().includes('cancelled') ||
+      rawDesc.toLowerCase().includes('denied') ||
+      rawDesc.toLowerCase().includes('user_cancelled');
+    const isPermissionIssue =
+      rawDesc.toLowerCase().includes('scope') ||
+      rawDesc.toLowerCase().includes('permission') ||
+      rawDesc.toLowerCase().includes('unauthorized');
+
+    const errorCategory = isUserCancelled
+      ? 'USER_CANCELLED'
+      : isPermissionIssue
+      ? 'PERMISSION_LIMITED'
+      : 'AUTH_FAILED';
+
+    const friendlyError = isUserCancelled
+      ? 'LinkedIn connection was cancelled.'
+      : isPermissionIssue
+      ? 'LinkedIn provided limited profile information.'
+      : 'LinkedIn sign-in could not be completed.';
+
     console.warn('LinkedIn OAuth callback cancelled/failed:', friendlyError);
     return res.send(`
       <!DOCTYPE html>
@@ -850,7 +871,7 @@ const handleLinkedInOAuthCallback = async (req: express.Request, res: express.Re
         <head><title>LinkedIn Authentication</title></head>
         <body style="font-family: system-ui, sans-serif; background: #0b1120; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;">
           <div style="background: #020617; border: 1px solid #334155; padding: 24px; border-radius: 16px; max-width: 420px; text-align: center;">
-            <h3 style="color: #f43f5e; margin-top: 0;">Authorization Incomplete</h3>
+            <h3 style="color: #f43f5e; margin-top: 0;">Authentication</h3>
             <p style="font-size: 13px; color: #94a3b8; line-height: 1.5;">${String(friendlyError).replace(/[<>&"]/g, '')}</p>
             <p style="font-size: 11px; color: #64748b;">This window will close automatically.</p>
           </div>
@@ -859,6 +880,7 @@ const handleLinkedInOAuthCallback = async (req: express.Request, res: express.Re
               window.opener.postMessage({
                 type: 'OAUTH_AUTH_ERROR',
                 provider: 'linkedin',
+                errorCategory: ${JSON.stringify(errorCategory)},
                 error: ${JSON.stringify(friendlyError)}
               }, '*');
               setTimeout(() => window.close(), 1200);
@@ -875,54 +897,86 @@ const handleLinkedInOAuthCallback = async (req: express.Request, res: express.Re
     const redirectUri = getLinkedInRedirectUri(req);
 
     if (!clientId || !clientSecret) {
-      throw new Error('LinkedIn OAuth credentials are not fully configured on server.');
+      const netErr = new Error("We couldn't connect to LinkedIn right now.");
+      (netErr as any).errorCategory = 'NETWORK_ERROR';
+      throw netErr;
     }
 
     // Exchange code for Access Token with LinkedIn API
-    const tokenResponse = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code: String(code),
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
-      }).toString()
-    });
+    let tokenResponse;
+    try {
+      tokenResponse = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code: String(code),
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+        }).toString()
+      });
+    } catch (fetchErr) {
+      const netErr = new Error("We couldn't connect to LinkedIn right now.");
+      (netErr as any).errorCategory = 'NETWORK_ERROR';
+      throw netErr;
+    }
 
     if (!tokenResponse.ok) {
       const errText = await tokenResponse.text();
       console.error('LinkedIn token exchange failed:', errText);
-      throw new Error('Failed to exchange authorization code with LinkedIn.');
+      const authErr = new Error('LinkedIn sign-in could not be completed.');
+      (authErr as any).errorCategory = 'AUTH_FAILED';
+      throw authErr;
     }
 
     const tokenData = await tokenResponse.json();
     const accessToken = tokenData.access_token;
 
     // Retrieve verified User Profile from LinkedIn OpenID UserInfo API
-    const userinfoResponse = await fetch('https://api.linkedin.com/v2/userinfo', {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      }
-    });
+    let userinfoResponse;
+    try {
+      userinfoResponse = await fetch('https://api.linkedin.com/v2/userinfo', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        }
+      });
+    } catch (fetchErr) {
+      const netErr = new Error("We couldn't connect to LinkedIn right now.");
+      (netErr as any).errorCategory = 'NETWORK_ERROR';
+      throw netErr;
+    }
 
     if (!userinfoResponse.ok) {
       const userinfoErr = await userinfoResponse.text();
       console.error('LinkedIn userinfo fetch failed:', userinfoErr);
-      throw new Error('Failed to fetch user profile from LinkedIn.');
+      const authErr = new Error('LinkedIn sign-in could not be completed.');
+      (authErr as any).errorCategory = 'AUTH_FAILED';
+      throw authErr;
     }
 
     const userinfo = await userinfoResponse.json();
 
+    // Standard OpenID Connect provides verified name, profile photo, and authorized email.
+    // Professional details (skills, work history, projects) are NOT part of OpenID and left empty.
     const profilePayload = {
       sub: userinfo.sub,
       fullName: userinfo.name || `${userinfo.given_name || ''} ${userinfo.family_name || ''}`.trim() || 'LinkedIn Member',
       email: userinfo.email || '',
       profilePhotoUrl: userinfo.picture || '',
-      headline: userinfo.headline || 'Student & Aspiring Engineer',
-      locale: userinfo.locale?.country || '',
       source: 'oauth',
+      isBasicProfile: true,
+      educationRecords: [],
+      experience: [],
+      skills: [],
+      projects: [],
+      certifications: [],
+      importedFields: ['Name', 'Profile photo', 'Email'].filter(f => {
+        if (f === 'Email' && !userinfo.email) return false;
+        if (f === 'Profile photo' && !userinfo.picture) return false;
+        return true;
+      }),
+      missingFields: ['Education', 'Skills', 'Projects']
     };
 
     return res.send(`
@@ -932,8 +986,8 @@ const handleLinkedInOAuthCallback = async (req: express.Request, res: express.Re
         <body style="font-family: system-ui, sans-serif; background: #0b1120; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;">
           <div style="background: #020617; border: 1px solid #10b981; padding: 24px; border-radius: 16px; max-width: 420px; text-align: center;">
             <div style="font-size: 32px; margin-bottom: 8px;">✓</div>
-            <h3 style="color: #10b981; margin-top: 0;">LinkedIn Authorized</h3>
-            <p style="font-size: 13px; color: #cbd5e1;">Importing your profile into AI Placement Buddy...</p>
+            <h3 style="color: #10b981; margin-top: 0;">LinkedIn Connected</h3>
+            <p style="font-size: 13px; color: #cbd5e1;">LinkedIn connected successfully.</p>
           </div>
           <script>
             if (window.opener) {
@@ -952,14 +1006,17 @@ const handleLinkedInOAuthCallback = async (req: express.Request, res: express.Re
     `);
   } catch (err: any) {
     console.error('LinkedIn OAuth callback handling error:', err);
+    const errorCategory = err.errorCategory || 'AUTH_FAILED';
+    const errMessage = err.message || 'LinkedIn sign-in could not be completed.';
+
     return res.send(`
       <!DOCTYPE html>
       <html>
         <head><title>LinkedIn Authentication Error</title></head>
         <body style="font-family: system-ui, sans-serif; background: #0b1120; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;">
           <div style="background: #020617; border: 1px solid #f43f5e; padding: 24px; border-radius: 16px; max-width: 420px; text-align: center;">
-            <h3 style="color: #f43f5e; margin-top: 0;">Authentication Error</h3>
-            <p style="font-size: 13px; color: #94a3b8;">LinkedIn connection could not be completed.</p>
+            <h3 style="color: #f43f5e; margin-top: 0;">Authentication</h3>
+            <p style="font-size: 13px; color: #94a3b8;">${String(errMessage).replace(/[<>&"]/g, '')}</p>
             <p style="font-size: 11px; color: #64748b;">Closing window to try fallback options...</p>
           </div>
           <script>
@@ -967,7 +1024,8 @@ const handleLinkedInOAuthCallback = async (req: express.Request, res: express.Re
               window.opener.postMessage({
                 type: 'OAUTH_AUTH_ERROR',
                 provider: 'linkedin',
-                error: 'LinkedIn connection could not be completed.'
+                errorCategory: ${JSON.stringify(errorCategory)},
+                error: ${JSON.stringify(errMessage)}
               }, '*');
               setTimeout(() => window.close(), 1200);
             }
@@ -984,150 +1042,56 @@ app.get(['/auth/callback', '/auth/callback/', '/auth/linkedin/callback', '/auth/
 app.post('/api/auth/linkedin/demo-auth', (req, res) => {
   const { sampleId } = req.body || {};
   
+  // For standard LinkedIn OAuth (OpenID Connect), only basic identity is provided.
+  // Work history, education, skills, and projects are empty as per official API limitations.
   const sampleProfiles: Record<string, any> = {
     'alex': {
       sub: 'li_demo_alexchen',
       fullName: 'Alex Chen',
       email: 'alex.chen@nitk.edu.in',
-      headline: 'Pre-final Year B.Tech CSE @ NITK | Backend & Cloud Systems',
+      headline: 'Student & Aspiring Software Engineer',
       profilePhotoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-      collegeName: 'National Institute of Technology Karnataka (NITK)',
-      btechBranch: 'Computer Science & Engineering',
-      yearOfStudy: '3rd Year',
-      location: 'Karnataka, India',
       source: 'oauth',
-      educationRecords: [
-        {
-          degree: 'B.Tech in Computer Science & Engineering',
-          institution: 'National Institute of Technology Karnataka',
-          year: '2023 - 2027',
-          grade: '8.84 CGPA'
-        }
-      ],
-      experience: [
-        {
-          title: 'Backend Engineering Intern',
-          company: 'CloudScale Technologies',
-          duration: 'May 2025 - July 2025',
-          description: 'Engineered high-throughput Java Spring Boot microservices with Redis caching and PostgreSQL, decreasing API latency by 32%.',
-          location: 'Bengaluru, India'
-        }
-      ],
-      skills: [
-        { name: 'Java', category: 'Programming', level: 'Advanced' },
-        { name: 'Spring Boot', category: 'Framework', level: 'Intermediate' },
-        { name: 'Data Structures & Algorithms', category: 'DSA', level: 'Advanced' },
-        { name: 'SQL', category: 'Database', level: 'Intermediate' },
-        { name: 'PostgreSQL', category: 'Database', level: 'Intermediate' },
-        { name: 'Docker', category: 'Tools', level: 'Intermediate' },
-        { name: 'AWS', category: 'Tools', level: 'Beginner' },
-        { name: 'System Design', category: 'Core CS', level: 'Intermediate' }
-      ],
-      softSkills: ['Problem Solving', 'Technical Communication', 'Team Collaboration'],
-      certifications: ['AWS Certified Cloud Practitioner', 'Oracle Certified Java SE Associate'],
-      projects: [
-        {
-          title: 'Distributed Task Queue System',
-          techStack: ['Java', 'Redis', 'Docker'],
-          description: 'Built an asynchronous job runner handling 10,000 requests/minute with exponential backoff retries.'
-        }
-      ],
-      possibleTargetRoles: ['Software Development Engineer (SDE-1)', 'Backend Engineer', 'Systems Engineer']
+      isBasicProfile: true,
+      educationRecords: [],
+      experience: [],
+      skills: [],
+      projects: [],
+      certifications: [],
+      importedFields: ['Name', 'Profile photo', 'Email'],
+      missingFields: ['Education', 'Skills', 'Projects']
     },
     'priya': {
       sub: 'li_demo_priyasharma',
       fullName: 'Priya Sharma',
       email: 'priya.sharma@iiit.ac.in',
-      headline: 'Final Year Undergrad @ IIIT Hyderabad | Full Stack Web & Systems',
+      headline: 'Engineering Undergrad @ IIIT Hyderabad',
       profilePhotoUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-      collegeName: 'International Institute of Information Technology (IIIT)',
-      btechBranch: 'Information Technology',
-      yearOfStudy: '4th Year',
-      location: 'Hyderabad, India',
       source: 'oauth',
-      educationRecords: [
-        {
-          degree: 'B.Tech in Information Technology',
-          institution: 'IIIT Hyderabad',
-          year: '2022 - 2026',
-          grade: '9.1 CGPA'
-        }
-      ],
-      experience: [
-        {
-          title: 'Full Stack Developer Intern',
-          company: 'HyperGrowth Startups',
-          duration: 'Jan 2025 - June 2025',
-          description: 'Built responsive React/TypeScript interfaces and optimized server-side Node.js GraphQL queries.',
-          location: 'Hyderabad, India'
-        }
-      ],
-      skills: [
-        { name: 'React', category: 'Framework', level: 'Advanced' },
-        { name: 'TypeScript', category: 'Programming', level: 'Advanced' },
-        { name: 'Node.js', category: 'Framework', level: 'Intermediate' },
-        { name: 'Data Structures & Algorithms', category: 'DSA', level: 'Intermediate' },
-        { name: 'Next.js', category: 'Framework', level: 'Advanced' },
-        { name: 'PostgreSQL', category: 'Database', level: 'Intermediate' },
-        { name: 'Git', category: 'Tools', level: 'Advanced' }
-      ],
-      softSkills: ['Product Thinking', 'Agile Delivery', 'Leadership'],
-      certifications: ['Meta Front-End Developer Professional Certificate'],
-      projects: [
-        {
-          title: 'Collaborative Real-Time Workspace',
-          techStack: ['React', 'TypeScript', 'WebSockets', 'TailwindCSS'],
-          description: 'Live interactive canvas with real-time cursor tracking and instant state synchronization.'
-        }
-      ],
-      possibleTargetRoles: ['Software Developer', 'Full Stack Engineer', 'Frontend Engineer']
+      isBasicProfile: true,
+      educationRecords: [],
+      experience: [],
+      skills: [],
+      projects: [],
+      certifications: [],
+      importedFields: ['Name', 'Profile photo', 'Email'],
+      missingFields: ['Education', 'Skills', 'Projects']
     },
     'rohan': {
       sub: 'li_demo_rohanverma',
       fullName: 'Rohan Verma',
       email: 'rohan.v@bits.edu.in',
-      headline: 'Pre-final Year ECE @ BITS Pilani | Competitive Programmer & C++ Enthusiast',
+      headline: 'Pre-final Year Student @ BITS Pilani',
       profilePhotoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-      collegeName: 'BITS Pilani',
-      btechBranch: 'Electronics & Communication Engineering',
-      yearOfStudy: '3rd Year',
-      location: 'Rajasthan, India',
       source: 'oauth',
-      educationRecords: [
-        {
-          degree: 'B.E. in Electronics & Communication',
-          institution: 'BITS Pilani',
-          year: '2023 - 2027',
-          grade: '8.7 CGPA'
-        }
-      ],
-      experience: [
-        {
-          title: 'Algorithms Research Trainee',
-          company: 'Advanced Computational Lab',
-          duration: 'Summer 2025',
-          description: 'Implemented graph partitioning algorithms in C++20 with cache locality optimizations.',
-          location: 'Pilani, India'
-        }
-      ],
-      skills: [
-        { name: 'C++', category: 'Programming', level: 'Advanced' },
-        { name: 'Data Structures & Algorithms', category: 'DSA', level: 'Advanced' },
-        { name: 'Graph Theory', category: 'DSA', level: 'Advanced' },
-        { name: 'Dynamic Programming', category: 'DSA', level: 'Advanced' },
-        { name: 'Operating Systems', category: 'Core CS', level: 'Intermediate' },
-        { name: 'Computer Networks', category: 'Core CS', level: 'Intermediate' }
-      ],
-      softSkills: ['Analytical Rigor', 'Competitive Drive', 'Speed Coding'],
-      certifications: ['Codeforces Specialist Rating (1450+)', 'LeetCode Knight Rating (1980+)'],
-      projects: [
-        {
-          title: 'High-Performance Graph Search Engine',
-          techStack: ['C++', 'Multi-threading', 'OpenMP'],
-          description: 'Parallelized bidirectional Dijkstra search algorithm scaling up to 16 threads.'
-        }
-      ],
-      possibleTargetRoles: ['Systems Engineer', 'Software Engineer (Algorithms/Core)', 'Quantitative Developer']
+      isBasicProfile: true,
+      educationRecords: [],
+      experience: [],
+      skills: [],
+      projects: [],
+      certifications: [],
+      importedFields: ['Name', 'Profile photo', 'Email'],
+      missingFields: ['Education', 'Skills', 'Projects']
     }
   };
 
@@ -1141,44 +1105,77 @@ app.post('/api/gemini/analyze-linkedin-profile', async (req, res) => {
     const { rawProfile, documentText, fileBase64, mimeType, source, existingProfile } = req.body || {};
 
     const ai = getGenAI();
-    let structuredProfile = null;
+    let structuredProfile: any = null;
 
-    if (ai) {
+    // SCENARIO A: Standard LinkedIn OAuth login (OpenID Connect)
+    // Only basic profile fields are authorized. Do NOT invent work history, education, or skills.
+    if ((source === 'oauth' || rawProfile?.isBasicProfile) && !documentText && !fileBase64) {
+      structuredProfile = {
+        source: 'oauth',
+        fullName: rawProfile?.fullName || existingProfile?.fullName || 'LinkedIn Member',
+        email: rawProfile?.email || existingProfile?.email || '',
+        profilePhotoUrl: rawProfile?.profilePhotoUrl || existingProfile?.profilePhotoUrl || '',
+        headline: rawProfile?.headline || '',
+        about: '',
+        location: rawProfile?.location || '',
+        collegeName: '',
+        btechBranch: '',
+        yearOfStudy: '',
+        cgpa: null,
+        educationRecords: [],
+        experience: [],
+        skills: [],
+        softSkills: [],
+        certifications: [],
+        projects: [],
+        achievements: [],
+        possibleTargetRoles: ['Software Developer', 'SDE-1'],
+        isBasicProfile: true,
+        importedFields: ['Name', 'Profile photo', 'Email'].filter(f => {
+          if (f === 'Email' && !(rawProfile?.email || existingProfile?.email)) return false;
+          if (f === 'Profile photo' && !(rawProfile?.profilePhotoUrl || existingProfile?.profilePhotoUrl)) return false;
+          return true;
+        }),
+        missingFields: ['Education', 'Skills', 'Projects'],
+        completionPercentage: 40,
+        extractionNotes: [
+          'LinkedIn OpenID Connect provided verified identity (Name, Profile Photo, Email).',
+          'Some professional information cannot be imported directly from LinkedIn with the permissions available to this application.'
+        ]
+      };
+    } else if (ai && (documentText || (fileBase64 && mimeType))) {
+      // SCENARIO B: Document / Resume Analysis with Gemini
       try {
         const contents: any[] = [];
         
         let promptText = `
 You are the AI Profile Extraction & Career Intelligence Agent for "AI PLACEMENT BUDDY".
-The user has provided their professional information via:
-Source: ${source || 'linkedin'}
-Raw Profile Input:
-${JSON.stringify(rawProfile || {}, null, 2)}
+The user has provided their resume / LinkedIn exported profile document.
 
 Document / Profile Text:
 """
 ${documentText || ''}
 """
 
-CRITICAL INSTRUCTIONS:
-1. Extract or organize the student profile into clean, high-precision structured data.
-2. The AI should strictly identify:
-   • Technical skills (categorized into: Programming, DSA, Framework, Database, Core CS, Tools, with level: Beginner, Intermediate, or Advanced)
-   • Soft skills
-   • Education (degree, institution, collegeName, btechBranch, yearOfStudy, cgpa if stated)
-   • Experience (role, company, duration, description, location)
-   • Projects (title, techStack, description)
-   • Certifications
-   • Possible target roles
-3. DO NOT INVENT MISSING INFORMATION.
-   If something is uncertain or missing (like exact CGPA or graduation year), leave it blank or as empty string/null. Do not make up companies or grades.
-4. If this information came from LinkedIn OAuth where only basic fields (name, email, picture, headline) are returned by the OpenID scope, indicate this in extractionNotes so the student knows they can enrich via PDF or manual edit.
+CRITICAL EXTRACTION RULES:
+1. Extract the candidate's professional information STRICTLY from the document text or file.
+2. The AI must extract:
+   • Technical skills: ONLY skills explicitly mentioned in the document. Group into categories (Programming, DSA, Framework, Database, Core CS, Tools) with estimated level (Beginner, Intermediate, Advanced).
+   • Soft skills: explicitly listed in the document.
+   • Education: degree, institution, collegeName, btechBranch, yearOfStudy, cgpa if stated in the document.
+   • Experience: job/internship title, company, duration, description, location.
+   • Projects: title, techStack, description.
+   • Certifications: certifications and licenses listed in the document.
+   • Achievements: awards, hackathons, academic honors mentioned.
+   • Possible target roles: derived from their skills and projects.
+3. STRICT PROHIBITION: NEVER INVENT OR HALLUCINATE INFORMATION THAT IS NOT PRESENT IN THE DOCUMENT.
+   If a section or field (like CGPA, graduation year, experience) is not in the document, leave it empty or as empty array/null.
 
 Return ONLY raw valid JSON matching this schema:
 {
-  "source": "${source || 'oauth'}",
+  "source": "pdf",
   "fullName": "...",
   "email": "...",
-  "profilePhotoUrl": "...",
   "headline": "...",
   "about": "...",
   "location": "...",
@@ -1208,6 +1205,7 @@ Return ONLY raw valid JSON matching this schema:
   ],
   "softSkills": ["...", "..."],
   "certifications": ["..."],
+  "achievements": ["..."],
   "projects": [
     {
       "title": "...",
@@ -1236,7 +1234,7 @@ No markdown wrappers, no backticks, only valid JSON.
           contents: contents,
           config: {
             responseMimeType: 'application/json',
-            temperature: 0.3,
+            temperature: 0.2,
           },
         });
 
@@ -1248,17 +1246,15 @@ No markdown wrappers, no backticks, only valid JSON.
           structuredProfile = JSON.parse(cleaned);
         }
       } catch (geminiErr) {
-        console.error('Gemini profile analysis error, using intelligent parser:', geminiErr);
+        console.error('Gemini profile analysis error, using safe fallback parser:', geminiErr);
       }
     }
 
-    // Fallback parser if Gemini is offline or did not complete
+    // Fallback parser if Gemini was offline or documentText provided without AI
     if (!structuredProfile) {
-      const name = rawProfile?.fullName || rawProfile?.name || 'Student Candidate';
-      const headline = rawProfile?.headline || 'B.Tech Student & Software Developer';
-      const textCorpus = `${headline} ${documentText || ''} ${JSON.stringify(rawProfile || '')}`.toLowerCase();
-
-      // Detect known skills from text
+      const doc = (documentText || '').toLowerCase();
+      
+      // Extract skills only if mentioned in the document text
       const detectedSkills: any[] = [];
       const skillRules = [
         { name: 'Java', cat: 'Programming', test: /\bjava\b/i },
@@ -1274,13 +1270,11 @@ No markdown wrappers, no backticks, only valid JSON.
         { name: 'PostgreSQL', cat: 'Database', test: /\bpostgres(ql)?\b/i },
         { name: 'Docker', cat: 'Tools', test: /\bdocker\b/i },
         { name: 'Git', cat: 'Tools', test: /\bgit|github\b/i },
-        { name: 'System Design', cat: 'Core CS', test: /\bsystem design|lld|hld\b/i },
-        { name: 'Operating Systems', cat: 'Core CS', test: /\boperating systems|os\b/i },
-        { name: 'DBMS', cat: 'Core CS', test: /\bdbms\b/i }
+        { name: 'System Design', cat: 'Core CS', test: /\bsystem design\b/i }
       ];
 
       skillRules.forEach(rule => {
-        if (rule.test.test(textCorpus)) {
+        if (rule.test.test(doc)) {
           detectedSkills.push({
             name: rule.name,
             category: rule.cat,
@@ -1289,49 +1283,83 @@ No markdown wrappers, no backticks, only valid JSON.
         }
       });
 
-      if (detectedSkills.length === 0) {
-        detectedSkills.push(
-          { name: 'Java', category: 'Programming', level: 'Intermediate' },
-          { name: 'SQL', category: 'Database', level: 'Intermediate' },
-          { name: 'Data Structures & Algorithms', category: 'DSA', level: 'Intermediate' }
-        );
-      }
-
       structuredProfile = {
-        source: source || 'oauth',
-        fullName: name,
-        email: rawProfile?.email || '',
-        profilePhotoUrl: rawProfile?.profilePhotoUrl || '',
-        headline: headline,
-        about: rawProfile?.about || (documentText ? documentText.slice(0, 240) : ''),
+        source: source || 'pdf',
+        fullName: rawProfile?.fullName || existingProfile?.fullName || 'Student Candidate',
+        email: rawProfile?.email || existingProfile?.email || '',
+        profilePhotoUrl: rawProfile?.profilePhotoUrl || existingProfile?.profilePhotoUrl || '',
+        headline: rawProfile?.headline || 'B.Tech Student & Aspiring Software Engineer',
+        about: documentText ? documentText.slice(0, 200).trim() : '',
         location: rawProfile?.location || '',
-        collegeName: rawProfile?.collegeName || 'National Institute of Technology',
-        btechBranch: rawProfile?.btechBranch || 'Computer Science & Engineering',
-        yearOfStudy: rawProfile?.yearOfStudy || '3rd Year',
-        cgpa: rawProfile?.cgpa || null,
-        educationRecords: rawProfile?.educationRecords || [
-          {
-            degree: 'B.Tech Computer Science & Engineering',
-            institution: rawProfile?.collegeName || 'National Institute of Technology',
-            year: '2023 - 2027',
-            grade: rawProfile?.cgpa ? `${rawProfile.cgpa} CGPA` : ''
-          }
-        ],
-        experience: rawProfile?.experience || [],
+        collegeName: '',
+        btechBranch: '',
+        yearOfStudy: '',
+        cgpa: null,
+        educationRecords: [],
+        experience: [],
         skills: detectedSkills,
-        softSkills: ['Problem Solving', 'Team Collaboration', 'Communication'],
-        certifications: rawProfile?.certifications || [],
-        projects: rawProfile?.projects || [],
-        possibleTargetRoles: ['Software Developer', 'Backend Engineer', 'SDE-1'],
-        extractionNotes: [
-          source === 'oauth'
-            ? 'LinkedIn OpenID scope retrieved name, headline, and profile credentials. Detailed projects and experience can be uploaded via LinkedIn PDF export.'
-            : 'Extracted profile details from uploaded LinkedIn document.'
-        ]
+        softSkills: ['Problem Solving', 'Team Collaboration'],
+        certifications: [],
+        projects: [],
+        achievements: [],
+        possibleTargetRoles: ['Software Developer', 'SDE-1'],
+        extractionNotes: ['Document parsed locally. Missing fields were left empty as instructed.']
       };
     }
 
-    // Conflict detection against existing profile (Section 6 requirement)
+    // REQUIREMENT 5: MERGE INFORMATION
+    // If LinkedIn provided: Name, Email, Profile picture
+    // And uploaded resume provided: Education, Skills, Experience, Projects, Certifications
+    // Combine them into one unified profile!
+    const mergedFullName = rawProfile?.fullName || existingProfile?.fullName || structuredProfile.fullName || 'Student Candidate';
+    const mergedEmail = rawProfile?.email || existingProfile?.email || structuredProfile.email || '';
+    const mergedPhoto = rawProfile?.profilePhotoUrl || existingProfile?.profilePhotoUrl || structuredProfile.profilePhotoUrl || '';
+
+    const mergedProfile = {
+      ...structuredProfile,
+      fullName: mergedFullName,
+      email: mergedEmail,
+      profilePhotoUrl: mergedPhoto,
+      educationRecords: (structuredProfile.educationRecords && structuredProfile.educationRecords.length > 0)
+        ? structuredProfile.educationRecords
+        : (existingProfile?.educationRecords || []),
+      skills: (structuredProfile.skills && structuredProfile.skills.length > 0)
+        ? structuredProfile.skills
+        : (existingProfile?.skills || []),
+      experience: (structuredProfile.experience && structuredProfile.experience.length > 0)
+        ? structuredProfile.experience
+        : (existingProfile?.experience || []),
+      projects: (structuredProfile.projects && structuredProfile.projects.length > 0)
+        ? structuredProfile.projects
+        : (existingProfile?.projects || []),
+      certifications: (structuredProfile.certifications && structuredProfile.certifications.length > 0)
+        ? structuredProfile.certifications
+        : (existingProfile?.certifications || []),
+      collegeName: structuredProfile.collegeName || existingProfile?.collegeName || '',
+      btechBranch: structuredProfile.btechBranch || existingProfile?.btechBranch || '',
+      cgpa: structuredProfile.cgpa || existingProfile?.cgpa || null,
+      isMerged: Boolean(rawProfile?.fullName || existingProfile?.fullName) && (structuredProfile.source === 'pdf' || Boolean(documentText || fileBase64))
+    };
+
+    // Calculate Completion Percentage & Missing Fields
+    let completion = 0;
+    const missing: string[] = [];
+    if (mergedProfile.fullName && mergedProfile.email) completion += 25;
+    else missing.push('Name & Email');
+
+    if (mergedProfile.skills && mergedProfile.skills.length > 0) completion += 25;
+    else missing.push('Skills');
+
+    if ((mergedProfile.educationRecords && mergedProfile.educationRecords.length > 0) || mergedProfile.collegeName) completion += 25;
+    else missing.push('Education');
+
+    if ((mergedProfile.experience && mergedProfile.experience.length > 0) || (mergedProfile.projects && mergedProfile.projects.length > 0)) completion += 25;
+    else missing.push('Projects');
+
+    mergedProfile.completionPercentage = completion;
+    mergedProfile.missingFields = missing;
+
+    // Conflict detection against existing profile
     const conflicts: any[] = [];
     if (existingProfile) {
       // Compare skills
@@ -1391,7 +1419,7 @@ No markdown wrappers, no backticks, only valid JSON.
 
     return res.json({
       success: true,
-      profile: structuredProfile,
+      profile: mergedProfile,
       conflicts: conflicts
     });
   } catch (error: any) {

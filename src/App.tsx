@@ -352,7 +352,27 @@ export default function App() {
     setIsLinkedInReviewOpen(false);
     confetti({ particleCount: 60, spread: 55, origin: { y: 0.7 } });
     handleGainXP(150, 'LinkedIn Profile Synced');
-    showToast('Student profile successfully updated from LinkedIn! 🚀');
+
+    // Connect completed profile to existing AI Placement Buddy agent (Requirement 8)
+    const targetCompName = favouriteCompany?.name || 'Google';
+    const topSkills = profile.skills?.slice(0, 3).map((s) => s.name).join(', ') || 'Core CS';
+    const agentBriefingAction: ProactiveAIAction = {
+      id: `agent-sync-${Date.now()}`,
+      type: 'RESUME_RECOMMENDED',
+      actionType: 'review_resume',
+      companyName: targetCompName,
+      title: `AI Agent Synced: ${profile.fullName || 'Student'}`,
+      subtitle: `Targeting ${targetCompName}. Connected ${profile.skills?.length || 0} verified skills (${topSkills}) & credentials to your personalized preparation roadmap.`,
+      priority: 'high',
+      category: 'resume',
+      actionLabel: 'Review AI Placement Plan',
+      targetView: 'resume',
+      timestamp: 'Just now',
+      completed: false
+    };
+
+    setAgentActions((prev) => [agentBriefingAction, ...prev.filter((a) => !a.id.startsWith('agent-sync-'))]);
+    showToast('Profile saved & connected to your AI Placement Agent! 🚀');
   };
 
   const handleSelectFavouriteCompany = (company: CompanyTarget) => {

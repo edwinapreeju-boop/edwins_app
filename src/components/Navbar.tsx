@@ -81,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 xl:gap-6">
           {/* Brand Logo */}
           <div
             id="navbar-brand-logo"
@@ -109,7 +109,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200">
+          <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 shadow-xs">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeView === item.id;
@@ -121,10 +121,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     soundManager.playClick();
                     onSelectView(item.id);
                   }}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all duration-200 cursor-pointer ${
+                  className={`px-3.5 xl:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'gradient-btn-primary text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                      ? 'gradient-btn-primary text-white shadow-sm ring-1 ring-rose-500/20'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white hover:shadow-xs'
                   }`}
                 >
                   <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-500'}`} />
@@ -198,7 +198,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   soundManager.playClick();
                   onOpenLinkedInImport();
                 }}
-                className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer ${
+                className={`hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer ${
                   studentProfile?.linkedinConnected
                     ? 'bg-blue-50 text-[#0077B5] border border-blue-200 hover:bg-blue-100'
                     : 'bg-[#0077B5] text-white hover:bg-[#006097]'
@@ -360,7 +360,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Mobile Dropdown Drawer */}
         {isMobileMenuOpen && (
           <div className="lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-2">
-            <div className="grid grid-cols-2 gap-2 mb-3">
+            <div className="grid grid-cols-2 gap-2.5 mb-3">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeView === item.id;
@@ -372,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       onSelectView(item.id);
                       setIsMobileMenuOpen(false);
                     }}
-                    className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer ${
+                    className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2.5 cursor-pointer ${
                       isActive
                         ? 'gradient-btn-primary text-white shadow-sm'
                         : 'bg-slate-50 text-slate-700 border border-slate-200'

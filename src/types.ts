@@ -266,6 +266,11 @@ export interface LinkedInImportedData {
   possibleTargetRoles: string[];
   confidenceRating?: string;
   extractionNotes?: string[];
+  isBasicProfile?: boolean;
+  isMerged?: boolean;
+  importedFields?: string[];
+  missingFields?: string[];
+  completionPercentage?: number;
 }
 
 export interface ProfileConflictItem {
